@@ -54,6 +54,8 @@ The first release leaves out model comparisons, manual masks and public sign-up.
 
 ## Where to start
 
+- [Phase 1 plan](docs/phase-1.md) lays out the first six branches, the private
+  Compose stack and the checks for restart, recovery and Tailscale access.
 - [Chat models](docs/chat-models.md) explains the choice of Qwen3.5 4B, how to
   try it on the target CPU and when to switch providers.
 - [Architecture](docs/architecture.md) covers the Next.js app, storage, Runpod
