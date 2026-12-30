@@ -81,3 +81,6 @@ Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`.
 Playwright opens the gallery from disk, takes Chromium offline and tests the
 desktop and phone layouts. To refresh the gallery thumbnails after changing
 a design, run `pnpm designs:previews` and review the images in `designs/previews/`.
+
+The [browser workflow](.github/workflows/e2e.yml) runs nightly on the default
+branch and on demand. It keeps the Playwright report for seven days.
