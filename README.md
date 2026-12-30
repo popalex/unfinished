@@ -48,8 +48,9 @@ The first release leaves out model comparisons, manual masks and public sign-up.
 
 ## Development checks
 
-Use Node 26 and pnpm 12.15.0. With nvm and pnpm installed, run these commands
-from the repository root.
+Use Node 26 and pnpm 12.15.0. The tests also need Docker Compose v2 and jq.
+They resolve temporary Compose configurations without starting any containers.
+Run these commands from the repository root.
 
 ```bash
 nvm use

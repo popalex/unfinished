@@ -73,16 +73,9 @@ authentication setup until a public deployment is planned.
 
 ## Verify the port policy
 
-When Compose files exist, run this check for each deployment with its actual
-profiles and overrides. It rejects published ports and host networking in
-the resolved configuration.
-
-```bash
-set -o pipefail
-docker compose config --format json | jq -e '
-  all(.services[]; ((.ports // []) | length) == 0 and .network_mode != "host")
-'
-```
+Run `pnpm check:ports` before starting a Compose stack. It resolves every
+profile and rejects published ports and host networking. Set `COMPOSE_FILE`
+to check a specific combination of base and override files.
 
 After startup, check `docker compose ps` for host mappings. A bare
 `3000/tcp` is internal. A mapping like `127.0.0.1:3000->3000/tcp` fails the
