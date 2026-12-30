@@ -45,3 +45,19 @@ The first release leaves out model comparisons, manual masks and public sign-up.
   workers and the first end-to-end checks. See [private access](docs/architecture.md#private-access)
   for the two local modes and [future production](docs/architecture.md#future-production)
   for the Cloudflare Tunnel and Clerk plan.
+
+## Development checks
+
+Use Node 26 and pnpm 12.15.0. With nvm and pnpm installed, run these commands
+from the repository root.
+
+```bash
+nvm use
+pnpm install --frozen-lockfile
+pnpm check
+```
+
+`pnpm check` checks formatting, runs ESLint with zero warnings allowed, checks
+TypeScript in strict mode and runs Vitest. Use `pnpm format` to apply Prettier
+or `pnpm test` to run the tests alone. See [AGENTS.md](AGENTS.md) for the Git
+workflow.

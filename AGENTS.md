@@ -8,7 +8,7 @@
 - Make each commit one change that can be reviewed and reverted on its own.
   Include the tests and docs for that change. Keep unrelated cleanup separate.
 - Stage specific files or hunks. Read `git diff --cached`, run
-  `git diff --cached --check` and run the checks that cover the change.
+  `git diff --cached --check` and run `pnpm check` on Node 26.
 - Use a short imperative subject, such as `fix: preserve slot order on refresh`.
   Explain the reason in the body when the diff alone would leave it unclear.
 - Before merging, review `git diff main...HEAD` and check the full feature.
