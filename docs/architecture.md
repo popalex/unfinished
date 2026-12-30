@@ -50,6 +50,12 @@ host's Tailscale configuration and the Phonies login separate. Configure
 the container's tailnet address and forward the UI and API to `http://web:3000`.
 Restrict access to the owner in the tailnet policy. Leave Funnel disabled.
 
+Use the official image's [Docker configuration parameters](https://tailscale.com/docs/features/containers/docker/docker-params).
+Keep Serve settings in `tailscale/serve.json` and mount its parent directory
+read-only at `/config`. Point `TS_SERVE_CONFIG` at `/config/serve.json`.
+Use Compose for lifecycle operations and the admin console for access
+policy. Do not invoke the Tailscale CLI on the host or inside a container.
+
 Skip Caddy. Phonies routes `/api/*` to a separate backend. Here, Next.js
 handles both pages and Route Handlers on one port. Tailscale Serve is the
 only reverse proxy in Tailscale mode. Check that chat replies and job updates

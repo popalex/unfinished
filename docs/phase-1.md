@@ -206,19 +206,26 @@ existing development preference and file are unchanged after both runs.
 
 Branch `feat/tailscale-access`
 
-- Add the `tailscale` profile, hostname `imagegen`, its own login volume and
-  Serve configuration. Keep Funnel off. Document the required owner-only
-  tailnet policy, first login, restart and how to stop an existing access
-  container when disabling the profile.
-- Test the pinned container's Serve configuration with `http://web:3000`
-  first, following the Phonies pattern. The [Serve CLI reference](https://tailscale.com/docs/reference/tailscale-cli/serve)
-  describes a loopback proxy target. Verify Docker DNS forwarding in the
-  actual container before relying on it. If necessary, test a dedicated
-  access override that shares the web container's network namespace and
-  uses `http://127.0.0.1:3000` inside it. Review backend network access in
-  that arrangement. Never publish a host port to make Serve work.
-- Check every Compose combination again with the optional profile. Leave
-  personal login state and live tailnet credentials out of CI.
+- Add a dedicated `tailscale/tailscale:v1.106.6` service under the optional
+  `tailscale` profile. Use the container's built-in startup process. Keep the
+  host's installation and the Phonies container untouched. Setup, operation
+  and tests must work without running Tailscale CLI commands anywhere.
+- Set `TS_HOSTNAME=imagegen`, `TS_AUTH_ONCE=true` and
+  `TS_STATE_DIR=/var/lib/tailscale`. Mount a project-specific named volume
+  there. Supply first-login credentials only to the access service at
+  runtime. Use the Tailscale admin console to confirm the node and restrict
+  HTTPS access to the owner.
+- Mount the repository's `tailscale/` directory read-only at `/config`.
+  Set `TS_SERVE_CONFIG=/config/serve.json`. Mount the whole directory so
+  the container can detect changes. See the [Docker configuration parameters](https://tailscale.com/docs/features/containers/docker/docker-params).
+- Route HTTPS on the container's tailnet address to `http://web:3000`
+  through Docker DNS, following the [Serve configuration](architecture.md#private-access).
+  Test the pinned image with an actual browser. Keep Funnel off and all host
+  ports unpublished. Check Compose health, container logs and the admin
+  console if forwarding fails.
+- Check every Compose combination with the profile on and off. Keep login
+  state and credentials out of CI. Document how to stop the access container
+  when disabling the profile.
 
 **Accept when** the owner can load the page and save a preference over HTTPS,
 a second unauthorized identity cannot reach it, and restart preserves the
