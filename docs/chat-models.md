@@ -14,10 +14,10 @@ editing tool matters as much as writing a good prompt.
 and 4B. There is no 3B size in this family. The `qwen2.5:3b` used in Phonies
 belongs to an older family.
 
-| Published score | [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B#benchmark-results) | [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B#benchmark-results) |
-| --- | ---: | ---: |
-| IFBench, instruction following | 59.2 | 41.3 |
-| BFCL-V4, function calling | 50.3 | 43.6 |
+| Published score                | [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B#benchmark-results) | [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B#benchmark-results) |
+| ------------------------------ | ---------------------------------------------------------------------: | ---------------------------------------------------------------------: |
+| IFBench, instruction following |                                                                   59.2 |                                                                   41.3 |
+| BFCL-V4, function calling      |                                                                   50.3 |                                                                   43.6 |
 
 These are Qwen's results. The 2B card reports these scores with thinking
 enabled. We plan to start with thinking off for latency, and Ollama may use

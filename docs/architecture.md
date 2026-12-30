@@ -6,15 +6,15 @@ with Ollama offline and zero Runpod workers running.
 
 ## Services
 
-| Component | Planned implementation |
-| --- | --- |
-| Web app | Next.js App Router and Route Handlers, TypeScript, Tailwind CSS and shadcn/ui |
-| Chat | Server-side adapters for native Ollama and OpenAI-compatible Chat Completions |
-| Persistent state | PostgreSQL with Drizzle ORM, plus a local volume for originals and thumbnails |
-| Background work | A separate Node.js process using pg-boss with the same PostgreSQL instance |
-| Browser updates | Server-sent events and a persisted job snapshot for reconnects |
-| Image inference | Runpod Serverless queue endpoints, Python handler and private ComfyUI workflows |
-| Deployment | pnpm, Docker Compose on the web host and a versioned worker image in GHCR |
+| Component        | Planned implementation                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| Web app          | Next.js App Router and Route Handlers, TypeScript, Tailwind CSS and shadcn/ui   |
+| Chat             | Server-side adapters for native Ollama and OpenAI-compatible Chat Completions   |
+| Persistent state | PostgreSQL with Drizzle ORM, plus a local volume for originals and thumbnails   |
+| Background work  | A separate Node.js process using pg-boss with the same PostgreSQL instance      |
+| Browser updates  | Server-sent events and a persisted job snapshot for reconnects                  |
+| Image inference  | Runpod Serverless queue endpoints, Python handler and private ComfyUI workflows |
+| Deployment       | pnpm, Docker Compose on the web host and a versioned worker image in GHCR       |
 
 Start with one local user record. Scope conversations, assets and jobs to that
 owner so a future Clerk identity can map to it.
@@ -38,10 +38,10 @@ the host's ports free. The host itself remains trusted.
 
 ## Private access
 
-| Mode | How to reach the app |
-| --- | --- |
-| Docker only | A client on the project's web network calls `http://web:3000`. |
-| Tailscale | Enable `COMPOSE_PROFILES=tailscale`. Open `https://imagegen.<tailnet>.ts.net` from an authorized device. |
+| Mode        | How to reach the app                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| Docker only | A client on the project's web network calls `http://web:3000`.                                           |
+| Tailscale   | Enable `COMPOSE_PROFILES=tailscale`. Open `https://imagegen.<tailnet>.ts.net` from an authorized device. |
 
 Use the Phonies pattern with a separate [Tailscale container](https://tailscale.com/kb/1282/docker).
 Give it the hostname `imagegen` and its own persistent login volume. Keep the
@@ -125,11 +125,11 @@ idle timeout. Measure the first image after a cold start and the next edit.
 [Runpod bills for startup and idle time](https://docs.runpod.io/serverless/pricing)
 while the worker runs. Tune the timeout using actual pauses between edits.
 
-| Candidate | Use | First GPU trial |
-| --- | --- | --- |
-| [FLUX.2 Klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Generation and edits with references | 24 GB |
-| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | Fast text-to-image requests | 24 GB |
-| [Qwen Image Edit 2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) | More complex edits | 48 GB with quantization, if needed |
+| Candidate                                                                   | Use                                  | First GPU trial                    |
+| --------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------- |
+| [FLUX.2 Klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Generation and edits with references | 24 GB                              |
+| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo)            | Fast text-to-image requests          | 24 GB                              |
+| [Qwen Image Edit 2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511)    | More complex edits                   | 48 GB with quantization, if needed |
 
 These are test targets. Measure peak memory for the chosen weights, resolution
 and reference count before enabling a workflow. Start with Klein so one
