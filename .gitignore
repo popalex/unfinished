@@ -1,0 +1,24 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node and Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Local images and persistent service data
+/data/
+/uploads/
+/.tailscale/
