@@ -1,0 +1,24 @@
+.git
+**/.pnpm-store
+**/node_modules
+**/.next
+**/out
+**/*.tsbuildinfo
+**/*.log
+**/coverage
+**/playwright-report
+**/test-results
+**/.venv
+**/__pycache__
+**/*.pyc
+
+# Runtime settings and local files
+**/.env
+**/.env.*
+**/.npmrc
+**/*.pem
+**/*.key
+**/.tailscale
+/data
+/uploads
+/designs

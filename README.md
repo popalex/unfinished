@@ -84,3 +84,14 @@ a design, run `pnpm designs:previews` and review the images in `designs/previews
 
 The [browser workflow](.github/workflows/e2e.yml) runs nightly on the default
 branch and on demand. It keeps the Playwright report for seven days.
+
+## Docker build context
+
+Use the repository root as the build context so Docker reads the root
+`.dockerignore`. It excludes pnpm stores and environment files at any depth.
+A worker with its own build context needs equivalent exclusions.
+
+Run `pnpm check:context` with Docker Buildx. CI runs this check on pull requests
+and pushes to `main`. It builds a temporary directory of dummy files with
+`FROM scratch` and inspects what Docker copied. It never sends your working
+tree to the builder.

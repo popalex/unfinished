@@ -6,6 +6,7 @@ import ts from "typescript-eslint";
 export default defineConfig(
   globalIgnores([
     ".next/**",
+    "**/.pnpm-store/**",
     "out/**",
     "coverage/**",
     "playwright-report/**",
