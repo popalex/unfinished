@@ -10,7 +10,7 @@ try {
     viewport: { width: 1344, height: 840 },
     deviceScaleFactor: 0.75,
   });
-  await page.goto(new URL("index.html", folder).href);
+  await page.goto(new URL("index.html?gallery", folder).href);
   const links = await page
     .locator("a.study")
     .evaluateAll((items) =>

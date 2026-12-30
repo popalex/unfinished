@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const gallery = new URL("../designs/index.html", import.meta.url).href;
+const gallery = new URL("../designs/index.html?gallery", import.meta.url).href;
 const names = [
   "Lightbox",
   "Field notes",
@@ -41,7 +41,7 @@ test("shows all ten thumbnails and wraps navigation in both directions", async (
   await expect(page).toHaveTitle(/Workbench/);
   await page.getByLabel("Next design").click();
   await expect(page).toHaveTitle(/Lightbox/);
-  await page.getByText("All designs").click();
+  await page.getByLabel("All designs").click();
   await expect(page).toHaveURL(gallery);
 });
 

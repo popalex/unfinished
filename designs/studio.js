@@ -98,7 +98,11 @@ const link = (n) => `index.html?study=${studies[n][0]}`;
 const main = document.querySelector("main");
 const modal = document.querySelector("dialog");
 const params = new URLSearchParams(location.search);
-const index = studies.findIndex(([key]) => key === params.get("study"));
+const views = ["chat", "lightbox", "recipe"];
+const requestedStudy = params.get("study");
+const index = studies.findIndex(
+  ([key]) => key === (requestedStudy ?? views[0]),
+);
 const initialPrompt =
   "Draw four versions of a red cabin in the Alps. Give each one a different season or time of day. Make them feel like vintage travel prints.";
 const edits = [
@@ -141,7 +145,7 @@ const gallerySection = (start, end) =>
     .join("");
 function gallery() {
   document.body.className = "gallery";
-  main.innerHTML = `<header><div class="symbol" aria-hidden="true"></div>Imagegen <span>Design studies</span></header>
+  main.innerHTML = `<header><div class="symbol" aria-hidden="true"></div>Imagegen <span>Design studies</span><a href="index.html">Workspace ${icon("right")}</a></header>
  <section class="intro"><h1>One idea,<br>ten ways to edit.</h1><p>Choose a workspace. Pick a cabin, change the prompt and preview an edit. All ten use the same four sample images and work offline.</p></section>
  <h2>Experiments <small>01 to 08</small></h2><section class="catalog">${gallerySection(0, 8)}</section>
  <h2>Familiar layouts <small>09 and 10</small></h2><section class="catalog">${gallerySection(8, 10)}</section>`;
@@ -237,6 +241,7 @@ function handleClick(event) {
   const target = event.target.closest("button");
   if (!target) return;
   const data = target.dataset;
+  if ("view" in data) switchView(data.view);
   if ("pick" in data) select(Number(data.pick));
   if ("step" in data) select((selected + Number(data.step) + 4) % 4);
   if ("zoom" in data) showImages([selected]);
@@ -271,20 +276,57 @@ function handleClick(event) {
       b.setAttribute("aria-pressed", b === target),
     );
 }
+function switchView(key) {
+  if (document.body.className === key) return;
+  const draft = get("#draft")?.value;
+  const position = studies.findIndex(([id]) => id === key);
+  document.title = `${studies[position][1]} · Image chat studies`;
+  document.body.className = key;
+  get(".workspace").innerHTML = layouts[key]();
+  if (draft !== undefined) get("#draft").value = draft;
+  all("[data-view]").forEach((button) =>
+    button.setAttribute("aria-pressed", button.dataset.view === key),
+  );
+  if (requestedStudy) {
+    get("[aria-label='Previous design']").href = link(
+      (position + studies.length - 1) % studies.length,
+    );
+    get("[aria-label='Next design']").href = link(
+      (position + 1) % studies.length,
+    );
+  }
+  refresh();
+}
+
 function workspace() {
   const [key, name] = studies[index];
-  document.title = `${name} · Image chat studies`;
-  document.body.className = key;
-  main.innerHTML = `<nav><a href="index.html">${icon("grid")} All designs</a><strong>${num(index + 1)} &nbsp; ${name}</strong><div><span>Offline demo</span>
- <a href="${link((index + 9) % 10)}" aria-label="Previous design">${icon("left")}</a>
- <a href="${link((index + 1) % 10)}" aria-label="Next design">${icon("right")}</a></div></nav>
- <div class="workspace">${layouts[key]()}</div>`;
-  refresh();
+  const switchable = views.includes(key);
+  const title = switchable
+    ? `<div class="views" role="group" aria-label="Workspace view">
+      ${views.map((id) => `<button data-view="${id}">${studies.find(([slug]) => slug === id)[1]}</button>`).join("")}
+    </div>`
+    : `<strong>${num(index + 1)} &nbsp; ${name}</strong>`;
+  const arrows = requestedStudy
+    ? `<a aria-label="Previous design">${icon("left")}</a>
+    <a aria-label="Next design">${icon("right")}</a>`
+    : "";
+  main.innerHTML = `<nav><a href="index.html?gallery" aria-label="All designs" title="All designs">${icon("grid")}<span>All designs</span></a>
+    ${title}<div><span>Offline demo</span>${arrows}</div></nav>
+    <div class="workspace"></div>`;
+  switchView(key);
   document.addEventListener("click", handleClick);
   document.addEventListener("keydown", (event) => {
     if (modal.open || event.target.matches("input,textarea")) return;
-    if (event.key === "ArrowLeft") select((selected + 3) % 4);
-    if (event.key === "ArrowRight") select((selected + 1) % 4);
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const step = event.key === "ArrowLeft" ? -1 : 1;
+    if (event.target.matches("[data-view]")) {
+      const current = views.indexOf(event.target.dataset.view);
+      const next = views[(current + step + views.length) % views.length];
+      switchView(next);
+      get(`[data-view="${next}"]`).focus();
+      return;
+    }
+    select((selected + step + images.length) % images.length);
   });
   get(".split input")?.addEventListener("input", (event) =>
     get(".split").style.setProperty("--cut", event.target.value + "%"),
@@ -293,7 +335,7 @@ function workspace() {
     "change",
     (event) => (get(".ink").hidden = !event.target.checked),
   );
-  get("form").addEventListener("submit", (event) => {
+  main.addEventListener("submit", (event) => {
     event.preventDefault();
     const prompt = get("#draft").value.trim();
     if (!prompt) {
@@ -317,5 +359,5 @@ function workspace() {
     );
   });
 }
-if (index < 0) gallery();
+if (params.has("gallery") || index < 0) gallery();
 else workspace();

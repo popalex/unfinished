@@ -10,14 +10,16 @@ over Docker networks. The planned production deployment will run Cloudflare
 Tunnel in its own Docker container. No service needs a host port, even on
 localhost, or an inbound firewall rule.
 
-## Try the ten designs
+## Try the workspace
 
-Open [designs/index.html](designs/index.html) in a browser. You can copy the
-whole `designs/` folder to another machine. It works offline without a server.
+Open [designs/index.html](designs/index.html) in a browser. Chat opens first.
+Use the top bar to switch to Lightbox for a larger preview or Palette to add
+colors and details to the prompt. All three views share the same selection and
+draft. When a view button has focus, the arrow keys switch views.
 
-Pick a print or use the arrow keys, change the prompt and submit an edit.
-The demos reuse four sample images. Refresh to reset the workspace.
-Try Split view to compare seasons or Workbench to preview four outputs.
+Open **All designs** to browse the original ten studies. The demo uses four
+sample prints. Reloading resets the draft and selection. Copy the whole
+`designs/` folder to use it offline on another machine.
 
 The Next.js app and GPU worker are still in design. The
 [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.

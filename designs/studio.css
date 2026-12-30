@@ -134,13 +134,38 @@ nav {
   font-size: 14px;
   justify-content: space-between;
 }
+.views,
 nav strong {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
 }
-nav span {
+.views {
+  padding: 3px;
+  gap: 2px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  border-radius: 12px;
+}
+.views button {
+  padding: 0 16px;
+  min-height: 34px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.views button:hover {
+  background: var(--line);
+}
+.views button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on);
+}
+.gallery header a {
+  margin-left: auto;
+  font: 600 14px DM;
+  letter-spacing: 0;
+}
+nav div span {
   font-size: 12px;
   color: var(--muted);
 }
@@ -1208,10 +1233,15 @@ dialog small {
     font-size: 12px;
     gap: 4px;
   }
+  .views,
   nav strong {
     position: static;
     transform: none;
   }
+  .views button {
+    padding: 0 clamp(6px, 2.4vw, 14px);
+  }
+  .gallery header span,
   nav span {
     display: none;
   }
