@@ -1,0 +1,47 @@
+# imagegen-harness
+
+A personal web chat for generating and editing images. The first release will run
+on a private Docker network and send image jobs to Runpod on demand. For
+personal access, an optional Tailscale container will serve the chat over
+HTTPS.
+
+**Zero published host ports in every environment.** All services communicate
+over Docker networks. The planned production deployment will run Cloudflare
+Tunnel in its own Docker container. No service needs a host port, even on
+localhost, or an inbound firewall rule.
+
+**Status** · Design only. This repository has no runnable app or GPU worker yet.
+The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
+
+## A typical conversation
+
+> Draw four versions of a mountain cabin at sunset.
+
+The chat shows four variations from one image model in a single grid. Each has
+its own seed and a stable position, even if the renders finish out of order.
+
+> Take the third one. Make it winter, but keep the red door.
+
+The app sends the third image and the edit instruction to an editing model.
+The original stays in the conversation. Select any earlier image to try a
+different edit, or paste a photo to start with your own source.
+
+## What goes in the first release
+
+- A minimal chat with conversation history, an image library and a full-size viewer.
+- An image model picker with Auto, an aspect ratio control and **1, 2 or 4** outputs.
+  One image is the default. One request always uses one image model.
+- Conversational edits and a direct mode that sends the exact prompt to the
+  image worker. Keep the seed and other advanced controls out of the composer.
+- Progress, cancellation and downloads. Keep finished images if a job stops early.
+
+The first release leaves out model comparisons, manual masks and public sign-up.
+
+## Where to start
+
+- [Chat models](docs/chat-models.md) explains the choice of Qwen3.5 4B, how to
+  try it on the target CPU and when to switch providers.
+- [Architecture](docs/architecture.md) covers the Next.js app, storage, Runpod
+  workers and the first end-to-end checks. See [private access](docs/architecture.md#private-access)
+  for the two local modes and [future production](docs/architecture.md#future-production)
+  for the Cloudflare Tunnel and Clerk plan.
