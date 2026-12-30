@@ -20,3 +20,10 @@
   and follow the [Compose checks](docs/architecture.md#verify-the-port-policy).
 - Use a fake image worker for local tests. Keep credentials and generated
   images out of Git.
+
+## Architecture review
+
+Review the full branch against the [implementation checklist](docs/architecture.md#implementation-review).
+Apply the relevant checks while writing the code and again before merging.
+Run the full Playwright suite after the last change to browser behavior, services
+or containers. Record any checks that still need hardware or credentials.

@@ -148,3 +148,47 @@ signed URLs. Keep the permanent library on the web host.
 4. On Runpod, run a single generation followed by an edit. Verify a four-image
    job, progress delivery, cancellation and recovery after the worker scales
    down. Record the billed time before choosing the idle timeout.
+
+## Implementation review
+
+### Objects and dependencies
+
+- Keep decisions about sources, seeds and job transitions independent of
+  React, SQL and provider SDKs. Test them with plain values.
+- Use small interfaces where implementations vary. A fake renderer and a
+  Runpod renderer should accept the same validated job. Inject the renderer
+  into the worker and test both against the same examples.
+- Use a class when it owns state or manages a resource. Prefer composition
+  to a shared base class. A calculation that only needs its arguments can
+  stay a function.
+
+### Next.js and React
+
+- Start with [Server Components](https://nextjs.org/docs/app/getting-started/server-and-client-components).
+  Keep database access and provider credentials in server-only modules.
+  Pass the composer and viewer just the data they display.
+- Resolve the owner on the server. [Check access near the data](https://nextjs.org/docs/app/guides/authentication)
+  and test access with another owner's asset ID. Validate incoming requests
+  and model tool calls before writing files or queuing work.
+- Submit a job in the user event handler. Derive progress from the saved job
+  and key results by stable slot ID. Use [effects](https://react.dev/learn/you-might-not-need-an-effect)
+  to subscribe to updates and close the old stream when a chat changes.
+- Run the Next.js lint rules and production build. Exercise the full browser
+  flow in Playwright, including keyboard use, a narrow screen, refresh and
+  cancellation. Wait for visible state changes. Use an isolated Compose
+  project for the app tests and leave all host ports unpublished.
+
+### Image worker and Docker
+
+- Keep the [Runpod handler](https://docs.runpod.io/serverless/workers/handler-functions)
+  small. Validate input sizes, image dimensions, model choice and slot IDs
+  before inference. Load weights once per worker. Give each job a separate
+  temporary directory and clean it up on success, error and cancellation.
+- Test malformed inputs, duplicate results and interrupted jobs without a
+  GPU. Run Python lint, type checks and tests with the worker change. Verify
+  the actual model and workflow on the target GPU before enabling them.
+- Follow the [Docker build guide](https://docs.docker.com/build/building/best-practices/).
+  Pin dependencies, exclude credentials and local data from the build context,
+  and use an unprivileged runtime user where the GPU runtime permits it.
+  Build and smoke-test each changed image. Check the resolved Compose files
+  and inspect running containers for host port mappings.
