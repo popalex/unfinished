@@ -9,10 +9,24 @@
   Include the tests and docs for that change. Keep unrelated cleanup separate.
 - Stage specific files or hunks. Read `git diff --cached`, run
   `git diff --cached --check` and run `pnpm check` on Node 26.
-- Use a short imperative subject, such as `fix: preserve slot order on refresh`.
-  Explain the reason in the body when the diff alone would leave it unclear.
 - Before merging, review `git diff main...HEAD` and check the full feature.
   Report which checks passed and which still need a live service or GPU.
+
+## Commit messages
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+and [Git's guidance on log messages](https://git-scm.com/docs/SubmittingPatches).
+
+- Write `type(scope): imperative summary`. Omit the scope when the change
+  covers the whole project. For example, `fix(chat): keep the draft on refresh`.
+- Use `feat` for new behavior and `fix` for a bug. Choose a specific type such
+  as `docs`, `test`, `build`, `ci` or `refactor` for other work.
+- Aim for about 50 characters in the subject. Start the summary with a verb
+  and omit the final period.
+- When the reason needs context, leave a blank line and explain the problem,
+  the decision and any consequence for users. Link an issue only if it exists.
+- Mark incompatible changes with `!` before the colon and explain the migration
+  in a `BREAKING CHANGE:` footer.
 
 ## Local development
 
