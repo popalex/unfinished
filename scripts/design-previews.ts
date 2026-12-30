@@ -17,6 +17,12 @@ try {
       items.filter((a) => a instanceof HTMLAnchorElement).map((a) => a.href),
     );
   for (const link of links) {
+    await page.emulateMedia({
+      colorScheme:
+        new URL(link).searchParams.get("study") === "lightbox"
+          ? "dark"
+          : "light",
+    });
     await page.goto(link);
     const key = await page.locator("body").getAttribute("class");
     await page.evaluate(async () => {

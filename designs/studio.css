@@ -170,6 +170,7 @@ nav div span {
   color: var(--muted);
 }
 nav a,
+[data-theme-toggle],
 .turn button,
 .actions > *,
 dialog button {
@@ -178,6 +179,7 @@ dialog button {
   border-radius: 50%;
 }
 nav a:hover,
+[data-theme-toggle]:hover,
 .turn button:hover,
 .actions > *:hover,
 dialog button:hover {
@@ -452,7 +454,19 @@ dialog small {
   color: #53566e;
   font-size: 15px;
 }
-.lightbox {
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+.lightbox[data-theme="light"] {
+  --bg: #f5f4f2;
+  --ink: #292621;
+  --accent: #a3450a;
+  --mat: #e8e5e0;
+}
+.lightbox[data-theme="dark"] {
   --bg: #17191d;
   --ink: #f3f4f6;
   --paper: #22252a;
@@ -477,7 +491,7 @@ dialog small {
 .cinema {
   display: block;
   width: 100%;
-  background: #101114;
+  background: var(--mat, #101114);
   margin: 8px 0 16px;
 }
 .cinema img {
@@ -921,6 +935,13 @@ dialog small {
   --ink: #123b32;
   --accent: #195a48;
 }
+.recipe[data-theme="dark"] {
+  --bg: #101f1c;
+  --ink: #eaf3e9;
+  --paper: #1b302a;
+  --accent: #a0e3c2;
+  --on: #0c3025;
+}
 .recipe .workspace {
   padding-inline: 7vw;
 }
@@ -948,6 +969,7 @@ dialog small {
   gap: 8px;
 }
 .ingredients button {
+  color: #123b32;
   padding: 9px 14px;
   border: 1px solid #26483942;
   border-radius: 30px;
@@ -1045,6 +1067,16 @@ dialog small {
   --bg: white;
   --accent: #096450;
 }
+.chat[data-theme="dark"] {
+  --bg: #17191c;
+  --ink: #f1f3f5;
+  --paper: #222528;
+  --accent: #7dddc1;
+  --on: #102a24;
+  --sidebar: #1e2023;
+  --message: #2c3034;
+  --selection: #18433b;
+}
 .chat .workspace,
 .bench .workspace {
   grid-template-columns: 260px minmax(0, 1fr);
@@ -1055,7 +1087,7 @@ dialog small {
 .chat aside,
 .bench aside {
   align-content: start;
-  background: #f5f6f7;
+  background: var(--sidebar, #f5f6f7);
   padding: 32px 22px;
   gap: 10px;
   border-right: 1px solid var(--line);
@@ -1065,7 +1097,7 @@ dialog small {
   font-size: 24px;
   letter-spacing: -0.04em;
 }
-.chat small,
+.chat aside small,
 .bench small {
   margin-top: 22px;
   letter-spacing: 0;
@@ -1075,7 +1107,7 @@ dialog small {
 .chat aside strong {
   padding: 10px 12px;
   border-radius: 9px;
-  background: #e6e9ea;
+  background: var(--message, #e6e9ea);
   font-size: 14px;
 }
 .chat aside .pick {
@@ -1091,7 +1123,7 @@ dialog small {
   border-radius: 6px;
 }
 .chat aside .pick[aria-pressed="true"] {
-  background: #dfefeb;
+  background: var(--selection, #dfefeb);
   outline: none;
 }
 .thread {
@@ -1106,7 +1138,7 @@ dialog small {
   font-size: 24px;
 }
 .bubble {
-  background: #f0f2f3;
+  background: var(--message, #f0f2f3);
   border-radius: 20px;
   padding: 14px 20px;
   max-width: 85%;
@@ -1446,6 +1478,17 @@ dialog small {
   }
   .previews:has(figure:nth-child(2)) {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 380px) {
+  nav:has(.views) {
+    padding-inline: 5px;
+  }
+  .views button {
+    padding-inline: 5px;
+  }
+  nav:has(.views) a {
+    min-width: 30px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

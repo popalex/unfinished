@@ -79,6 +79,8 @@ const studies = [
   ],
 ];
 const paths = {
+  moon: "M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z",
+  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   left: "M20 12H4m7-7-7 7 7 7",
   right: "M4 12h16m-7-7 7 7-7 7",
@@ -298,6 +300,39 @@ function switchView(key) {
   refresh();
 }
 
+function setupTheme() {
+  const button = get("[data-theme-toggle]");
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const storageKey = "imagegen.theme";
+  let preference;
+  try {
+    preference = localStorage.getItem(storageKey);
+  } catch {
+    // Some browsers block storage for local files.
+  }
+
+  function applyTheme() {
+    const dark =
+      preference === "dark" || (preference !== "light" && system.matches);
+    document.body.dataset.theme = dark ? "dark" : "light";
+    button.title = dark ? "Switch to light mode" : "Switch to dark mode";
+    button.setAttribute("aria-label", button.title);
+    button.innerHTML = icon(dark ? "sun" : "moon");
+  }
+
+  applyTheme();
+  system.addEventListener("change", applyTheme);
+  button.addEventListener("click", () => {
+    preference = document.body.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme();
+    try {
+      localStorage.setItem(storageKey, preference);
+    } catch {
+      // The current page still keeps the choice across views.
+    }
+  });
+}
+
 function workspace() {
   const [key, name] = studies[index];
   const switchable = views.includes(key);
@@ -311,9 +346,10 @@ function workspace() {
     <a aria-label="Next design">${icon("right")}</a>`
     : "";
   main.innerHTML = `<nav><a href="index.html?gallery" aria-label="All designs" title="All designs">${icon("grid")}<span>All designs</span></a>
-    ${title}<div><span>Offline demo</span>${arrows}</div></nav>
+    ${title}<div><span>Offline demo</span>${switchable ? "<button data-theme-toggle></button>" : ""}${arrows}</div></nav>
     <div class="workspace"></div>`;
   switchView(key);
+  if (switchable) setupTheme();
   document.addEventListener("click", handleClick);
   document.addEventListener("keydown", (event) => {
     if (modal.open || event.target.matches("input,textarea")) return;

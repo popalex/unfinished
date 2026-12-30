@@ -17,6 +17,10 @@ Use the top bar to switch to Lightbox for a larger preview or Palette to add
 colors and details to the prompt. All three views share the same selection and
 draft. When a view button has focus, the arrow keys switch views.
 
+Use the sun or moon in the top bar to switch all three views between light
+and dark mode. The workspace follows your device until you pick a mode.
+Your browser remembers the choice if it allows storage for local files.
+
 Open **All designs** to browse the original ten studies. The demo uses four
 sample prints. Reloading resets the draft and selection. Copy the whole
 `designs/` folder to use it offline on another machine.
