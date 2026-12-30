@@ -61,3 +61,6 @@ pnpm check
 TypeScript in strict mode and runs Vitest. Use `pnpm format` to apply Prettier
 or `pnpm test` to run the tests alone. See [AGENTS.md](AGENTS.md) for the Git
 workflow.
+
+[GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests
+and pushes to `main`. CI installs dependencies from the committed lockfile.
