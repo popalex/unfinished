@@ -8,7 +8,7 @@
 - Make each commit one change that can be reviewed and reverted on its own.
   Include the tests and docs for that change. Keep unrelated cleanup separate.
 - Stage specific files or hunks. Read `git diff --cached`, run
-  `git diff --cached --check` and run `pnpm check` on Node 26.
+  `git diff --cached --check` and run `make check` in the Node 26 container.
 - Before merging, review `git diff main...HEAD` and check the full feature.
   Report which checks passed and which still need a live service or GPU.
 
@@ -30,6 +30,9 @@ and [Git's guidance on log messages](https://git-scm.com/docs/SubmittingPatches)
 
 ## Local development
 
+- Leave the server's Node.js installations, shell version and defaults alone.
+  Run project tools through Make and Docker. Use the latest Node LTS patch
+  in the Next.js image. Keep TypeScript pinned at 6.0.3 for now.
 - Keep every host port free, including loopback. Use project Docker networks
   and follow the [Compose checks](docs/architecture.md#verify-the-port-policy).
 - Use a fake image worker for local tests. Keep credentials and generated

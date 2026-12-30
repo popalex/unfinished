@@ -65,30 +65,26 @@ The first release leaves out model comparisons, manual masks and public sign-up.
 
 ## Development checks
 
-Use Node 26 and pnpm 12.15.0. The tests also need Docker Compose v2 and jq.
-They resolve temporary Compose configurations without starting any containers.
-Run these commands from the repository root.
+Run `make` for the command list. Install GNU Make and Docker with Compose,
+Buildx and jq. The Make targets build disposable Node 26 tools and use the
+locked pnpm dependencies. Leave the host Node installation and default alone.
 
-```bash
-nvm use
-pnpm install --frozen-lockfile
-pnpm check
-```
-
-`pnpm check` checks formatting, runs ESLint with zero warnings allowed, checks
-TypeScript in strict mode and runs Vitest. Use `pnpm format` to apply Prettier
-or `pnpm test` to run the tests alone. See [AGENTS.md](AGENTS.md) for the Git
-workflow.
+| Command                          | What it runs                                          |
+| -------------------------------- | ----------------------------------------------------- |
+| `make check`                     | Prettier, ESLint, TypeScript 6.0.3 and Vitest         |
+| `make lint` and `make format`    | Check style or apply Prettier                         |
+| `make typecheck` and `make test` | Check types or run Vitest separately                  |
+| `make verify`                    | All checks, the Docker context test and browser tests |
 
 [GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests
 and pushes to `main`. CI installs dependencies from the committed lockfile.
 
 ## Browser tests
 
-Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`.
+Run `make test-e2e` to build the Chromium image and run Playwright.
 Playwright opens the gallery from disk, takes Chromium offline and tests the
 desktop and phone layouts. To refresh the gallery thumbnails after changing
-a design, run `pnpm designs:previews` and review the images in `designs/previews/`.
+a design, run `make previews` and review the images in `designs/previews/`.
 
 The [browser workflow](.github/workflows/e2e.yml) runs nightly on the default
 branch and on demand. It keeps the Playwright report for seven days.
@@ -99,7 +95,7 @@ Use the repository root as the build context so Docker reads the root
 `.dockerignore`. It excludes pnpm stores and environment files at any depth.
 A worker with its own build context needs equivalent exclusions.
 
-Run `pnpm check:context` with Docker Buildx. CI runs this check on pull requests
+Run `make check-context` with Docker Buildx. CI runs this check on pull requests
 and pushes to `main`. It builds a temporary directory of dummy files with
 `FROM scratch` and inspects what Docker copied. It never sends your working
 tree to the builder.
