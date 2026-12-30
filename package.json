@@ -13,12 +13,16 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "check:ports": "./scripts/check-ports.sh"
+    "check:ports": "./scripts/check-ports.sh",
+    "test:e2e": "playwright test",
+    "designs:previews": "node scripts/design-previews.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "^26.0.0",
     "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",

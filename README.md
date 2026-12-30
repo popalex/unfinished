@@ -10,8 +10,17 @@ over Docker networks. The planned production deployment will run Cloudflare
 Tunnel in its own Docker container. No service needs a host port, even on
 localhost, or an inbound firewall rule.
 
-**Status** · Design only. This repository has no runnable app or GPU worker yet.
-The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
+## Try the ten designs
+
+Open [designs/index.html](designs/index.html) in a browser. You can copy the
+whole `designs/` folder to another machine. It works offline without a server.
+
+Pick a print or use the arrow keys, change the prompt and submit an edit.
+The demos reuse four sample images. Refresh to reset the workspace.
+Try Split view to compare seasons or Workbench to preview four outputs.
+
+The Next.js app and GPU worker are still in design. The
+[Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
 
 ## A typical conversation
 
@@ -65,3 +74,10 @@ workflow.
 
 [GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests
 and pushes to `main`. CI installs dependencies from the committed lockfile.
+
+## Browser tests
+
+Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`.
+Playwright opens the gallery from disk, takes Chromium offline and tests the
+desktop and phone layouts. To refresh the gallery thumbnails after changing
+a design, run `pnpm designs:previews` and review the images in `designs/previews/`.
