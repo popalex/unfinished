@@ -43,6 +43,9 @@ Use the existing root package, Node 26 and pnpm 12.15.0. Add one Next.js app
 under `src/`. Keep the existing scripts, tests and lockfile. Introduce a
 workspace split only when a second package needs its own build or dependencies.
 
+See the [version check](versions.md) for verified container tags, lint
+compatibility and the database volume layout.
+
 ## Proposed developer commands
 
 These commands describe the interface to build. Keep the existing offline
@@ -71,7 +74,7 @@ runnable project. The acceptance checks below are cumulative.
 
 Branch `feat/nextjs-foundation`
 
-- Add the App Router, React, Tailwind and Next.js lint rules. Extend the
+- Add the App Router, React, Tailwind and the Next.js and React Hooks lint plugins. Extend the
   existing TypeScript checks to include application code and generated route
   types. Preserve checks for scripts, Vitest and Playwright.
 - Render an empty Chat page at `/` as a Server Component. Use the approved
@@ -119,7 +122,7 @@ Run `pnpm check:context` against the root exclusion rules.
 
 Branch `feat/local-owner`
 
-- Choose and pin a supported PostgreSQL major and its matching data mount.
+- Start with `postgres:19.0-alpine` and mount `postgres` at `/var/lib/postgresql`.
   Add Drizzle schema definitions in `src/db/` and commit the generated SQL.
   Review every migration. Use a one-shot migrator with its own image target
   so the web runtime does not need the migration CLI.
