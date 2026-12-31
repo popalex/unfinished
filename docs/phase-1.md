@@ -1,8 +1,8 @@
 # Phase 1. Run the app privately
 
-**Status** · Implementation plan. The repository currently contains the
-[offline workspace](../designs/index.html) and development checks. The services
-and new commands below are proposed work.
+The [README](../README.md) covers the running Next.js server, browser checks
+and optional access container. This plan tracks the remaining work, including
+database persistence, recovery and live tailnet verification.
 
 The first useful test is a cold start on an empty machine with Docker. Open
 the app, change the theme, recreate the containers and see the same preference
@@ -53,12 +53,12 @@ demo usable by opening its HTML file directly.
 
 | Command                 | Expected result                                                             |
 | ----------------------- | --------------------------------------------------------------------------- |
-| `pnpm dev`              | Start the private development stack with hot reload                         |
-| `pnpm stack:up`         | Build and start the private runtime, wait for readiness and report failures |
-| `pnpm stack:status`     | Show service state and query both health routes inside Docker               |
-| `pnpm stack:down`       | Stop the stack and preserve all named volumes                               |
-| `pnpm test:integration` | Run migration, file and recovery tests on disposable data                   |
-| `pnpm test:e2e`         | Run the offline studies and the application browser suite                   |
+| `make dev`              | Start the private development stack with hot reload                         |
+| `make up`               | Build and start the private runtime, wait for readiness and report failures |
+| `make status`           | Show service state and query both health routes inside Docker               |
+| `make down`             | Stop the stack and preserve all named volumes                               |
+| `make test-integration` | Run migration, file and recovery tests on disposable data                   |
+| `make test-e2e`         | Run the offline studies and the application browser suite                   |
 
 Run the port check against the same files and profiles each startup command
 will use. Both local startup modes should use the same persistent project
@@ -88,7 +88,7 @@ Branch `feat/nextjs-foundation`
   Include static assets and any public files. Leave the offline studies,
   development tools and local settings out of the runtime.
 
-**Accept when** a clean install passes `pnpm check` and `pnpm build`, the
+**Accept when** a clean install passes `make check` and `make build`, the
 image builds, and a disposable container on a private bridge returns the
 page, its stylesheet and a live response. Check that the runtime starts as
 an unprivileged user. Keep the existing offline browser tests green.
@@ -107,16 +107,16 @@ Branch `feat/private-compose`
   Playwright version. Launch Chromium on the web network. The browser should
   navigate to `http://web:3000` without host port forwarding.
 - Split browser commands into the existing offline gallery suite and the
-  new app suite. Scope offline mode to the gallery. Make `pnpm test:e2e`
+  new app suite. Scope offline mode to the gallery. Make `make test-e2e`
   run both locally and in the nightly and manual workflows.
-- Extend `pnpm check:ports` coverage to the real base, development and test
+- Extend `make check-ports` coverage to the real base, development and test
   file combinations. Retain the negative fixtures for loopback, dynamic
   ports and host networking. Inspect running containers for actual bindings.
 
 **Accept when** desktop and phone Chromium load the built app and its CSS.
 A development source change appears without an image rebuild. Development
 and E2E can run together, with no published ports or shared project data.
-Run `pnpm check:context` against the root exclusion rules.
+Run `make check-context` against the root exclusion rules.
 
 ### 3. PostgreSQL and one saved preference
 

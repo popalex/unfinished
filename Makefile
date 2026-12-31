@@ -63,14 +63,14 @@ dev up-dev: export COMPOSE_FILE := compose.yaml:compose.dev.yaml
 check-ports:  ## Reject published ports and host networking
 	./scripts/check-ports.sh
 
-dev: check-ports  ## Start the Next.js dev server with hot reload
-	docker compose up --build
+dev: prepare-stack  ## Start the Next.js dev server with hot reload
+	docker compose up --build --attach web
 
-up-dev: check-ports  ## Start development in the background
-	docker compose up --build --wait
+up-dev: prepare-stack  ## Start development in the background
+	docker compose up --build --wait --wait-timeout 120
 
-up: check-ports  ## Build and start the production server
-	docker compose up --build --wait
+up: prepare-stack  ## Build and start the production server
+	docker compose up --build --wait --wait-timeout 120
 
 build: check-ports  ## Build the standalone production image
 	docker compose build web
@@ -83,3 +83,17 @@ status ps:  ## Show running services and health
 
 logs:  ## Follow the Next.js logs
 	docker compose logs -f web
+
+.PHONY: setup-tailscale down-tailscale prepare-stack
+
+prepare-stack: check-ports
+	@services=$$(docker compose config --services) || exit 1; \
+	if ! echo "$$services" | grep -qx tailscale; then \
+		docker compose --profile tailscale stop tailscale; \
+	fi
+
+setup-tailscale: check-ports  ## Start the private proxy and show its sign-in link
+	./scripts/setup-tailscale.sh
+
+down-tailscale:  ## Stop the proxy and keep its identity
+	docker compose --profile tailscale stop tailscale

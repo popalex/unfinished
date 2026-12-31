@@ -32,6 +32,27 @@ Check the server from the host with `docker compose exec web node -e
 The app displays sample prints. It has no database or GPU connection yet.
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
 
+## Reach the app over Tailscale
+
+The app has no login yet. Restrict access to your own devices in the
+Tailscale admin console before connecting the proxy. Enable HTTPS certificates
+for the tailnet. Leave Funnel off.
+
+1. Set `COMPOSE_PROFILES=tailscale` in your local `.env`. See [.env.example](.env.example).
+2. Run `make setup-tailscale`. Open the private sign-in link in the terminal if
+   prompted. Keep that link out of shared logs. Check the device name and
+   access policy in the admin console.
+3. For development, set `DEV_HOST` in `.env` to the exact device DNS name
+   without a scheme or port. Run `make dev` for hot reload or `make up` for
+   the production server.
+4. Run `make status`. Once both services are healthy, open the device's HTTPS
+   address, typically `https://imagegen.<tailnet>.ts.net`. Check that an
+   unauthorized device cannot connect.
+
+Run `make down-tailscale` to stop access immediately. Remove the profile from
+`.env` to keep it off on the next start. The proxy keeps its identity in a
+project volume. All setup uses the [Tailscale container](docs/architecture.md#private-access).
+
 ## Try the offline workspace
 
 Open [designs/index.html](designs/index.html) in a browser. Chat opens first.
@@ -118,3 +139,9 @@ Run `make check-context` with Docker Buildx. CI runs this check on pull requests
 and pushes to `main`. It builds a temporary directory of dummy files with
 `FROM scratch` and inspects what Docker copied. It never sends your working
 tree to the builder.
+
+## License
+
+The project owner has yet to choose a software license. The bundled fonts
+have their own licenses in [designs/assets](designs/assets) and
+[public](public/dm-sans-license.txt).

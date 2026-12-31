@@ -18,5 +18,34 @@ services:
       start_interval: 2s
       retries: 3
 
+  tailscale:
+    image: tailscale/tailscale:v1.106.6
+    profiles: [tailscale]
+    restart: unless-stopped
+    networks: [web]
+    environment:
+      TS_HOSTNAME: imagegen
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_BOOT_TIMEOUT: 30m
+      TS_USERSPACE: "true"
+      TS_ACCEPT_DNS: "false"
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:9002/readyz"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+      retries: 3
+
+volumes:
+  tailscale-state:
+
 networks:
   web:
