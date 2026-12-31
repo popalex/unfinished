@@ -123,6 +123,29 @@ For each result, retain the source image IDs, effective prompt, seed, dimensions
 model revision and workflow version. An edit creates a new asset. The source
 stays available for another edit.
 
+## Follow-ups and time estimates
+
+The browser preview uses four sample prints and eight seconds per turn.
+Reloading clears it. It demonstrates how the composer stays available during
+a render. A follow-up can name a prior print or wait for a particular result.
+Editing holds the message's place. If its source disappears, pause and ask
+the user to pick a replacement. Preserve the prompt.
+
+For real jobs, acknowledge a send immediately and show local validation errors
+beside the draft. Distinguish sending from acceptance by the server. Persist
+the ordered turns and dependencies per conversation. Claim one turn at a time
+and reject edits to a claimed turn. If that race occurs, offer to send the
+user's changes as a new follow-up. A failed send keeps the text and request ID.
+
+Show the current stage, elapsed time and a likely finish range. Estimate queue
+wait, worker startup, rendering and saving separately. Use recent median and
+90th percentile timings for similar model versions, sizes and output counts.
+Separate cold starts from warm runs. Recalculate on progress events. Show the
+wait until each queued turn can start. When history is sparse, report elapsed
+time and the last confirmed stage. If the estimate expires, say which stage
+is taking longer and when the worker last responded. Never leave a countdown
+at zero. Reconnect from the persisted snapshot before resuming the event stream.
+
 ## Runpod plan
 
 Start with a [queue endpoint](https://docs.runpod.io/serverless/endpoints/endpoint-configurations)
