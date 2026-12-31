@@ -15,13 +15,14 @@ out a false pass from the demo's local storage.
 
 ## Scope
 
-Build an empty Chat page with an appearance control, a private Compose stack,
+Build the Chat page with an appearance control, a private Compose stack,
 one local owner, persistent storage, health checks and browser tests.
 Keep the ten offline studies available as design references.
 
-Phase 2 will add the shared Chat, Lightbox and Palette workspace, drafts,
-uploads and the image library. Phase 3 will add jobs, pg-boss, the fake
-renderer and progress events. Leave Ollama, Runpod, Cloudflare and Clerk
+The browser already previews Chat, Lightbox, Palette and a queue of sample
+edits. Phase 2 will add persistent drafts, uploads and an image library.
+Phase 3 will move the queue to pg-boss and add a worker and progress events.
+Leave Ollama, Runpod, Cloudflare and Clerk
 out of Phase 1. A clean install must work without any provider credentials.
 
 ## Runtime layout
@@ -77,9 +78,9 @@ Branch `feat/nextjs-foundation`
 - Add the App Router, React, Tailwind and the Next.js and React Hooks lint plugins. Extend the
   existing TypeScript checks to include application code and generated route
   types. Preserve checks for scripts, Vitest and Playwright.
-- Render an empty Chat page at `/` as a Server Component. Use the approved
-  Chat typography and spacing. Give the page a clear heading and explain
-  that image generation is unavailable. Omit inactive composer controls.
+- Render the Chat page at `/` as a Server Component. The interactive studio
+  shares the draft, sample queue and appearance across views. Label the
+  preview so users know each turn returns an existing print.
 - Add a small, uncached `GET /api/health/live` handler. Keep environment
   parsing in a server-only module. Validate each service's required settings
   at startup. The production build must work without database access or secrets.
@@ -246,6 +247,6 @@ Record two results separately.
 - **Personal access** passes the live allow and deny checks on the target
   tailnet. A passing Compose configuration alone leaves this result pending.
 
-Use the [architecture review](architecture.md#implementation-review) before
-merging each branch. The first Phase 2 change can then replace the empty
-page with the shared workspace while retaining the saved theme and owner.
+Follow the [pull request rules](../AGENTS.md#pull-requests) and
+[architecture review](architecture.md#implementation-review) for each branch.
+Keep the saved theme and owner when adding persistent drafts in Phase 2.

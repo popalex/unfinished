@@ -86,9 +86,9 @@ authentication setup until a public deployment is planned.
 
 ## Verify the port policy
 
-Run `pnpm check:ports` before starting a Compose stack. It resolves every
-profile and rejects published ports and host networking. Set `COMPOSE_FILE`
-to check a specific combination of base and override files.
+The Make startup commands check every profile and reject published ports
+and host networking. Run `make check-ports` for the base configuration or
+`make check-ports COMPOSE_FILE=compose.yaml:compose.dev.yaml` for development.
 
 After startup, check `docker compose ps` for host mappings. A bare
 `3000/tcp` is internal. A mapping like `127.0.0.1:3000->3000/tcp` fails the
