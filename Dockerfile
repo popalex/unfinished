@@ -18,6 +18,13 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN pnpm exec playwright install --with-deps --only-shell chromium
 USER node
 
+FROM dependencies AS migrator
+COPY drizzle ./drizzle
+COPY scripts/migrate.ts ./scripts/migrate.ts
+COPY src/db ./src/db
+USER node
+CMD ["node", "scripts/migrate.ts"]
+
 FROM dependencies AS source
 COPY next.config.mjs postcss.config.mjs tsconfig.json ./
 COPY src ./src

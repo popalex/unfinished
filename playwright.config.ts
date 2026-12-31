@@ -6,7 +6,7 @@ export default defineConfig({
   testIgnore: process.env.APP_URL ? [] : ["**/app.e2e.ts"],
   fullyParallel: true,
   forbidOnly: true,
-  workers: process.env.CI ? 2 : 4,
+  workers: process.env.APP_URL ? 1 : process.env.CI ? 2 : 4,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: process.env.APP_URL,

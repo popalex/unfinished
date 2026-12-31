@@ -29,8 +29,35 @@ A client on the project's web network can open `http://web:3000`.
 Check the server from the host with `docker compose exec web node -e
 "fetch('http://127.0.0.1:3000/api/health/live').then(r=>r.text()).then(console.log)"`.
 
-The app displays sample prints. It has no database or GPU connection yet.
+The app displays sample prints. It has no GPU connection yet.
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
+
+## Local database
+
+On first startup, [the setup script](scripts/database-env.sh) draws 32 bytes
+from `/dev/urandom` for each password. It writes the administrator password
+(`POSTGRES_PASSWORD`) and web password (`APP_DB_PASSWORD`) as hex strings in
+`.env.database` at the project root. This plaintext file has mode `600`.
+Make uses these passwords on every startup, even if your shell or `.env`
+defines the same variables.
+
+Back up the file securely with the database and restore both together.
+Keep it out of Git. Anyone with Docker access can inspect runtime credentials,
+so avoid sharing container settings or full Compose output.
+
+PostgreSQL 19 runs on a private Docker network. Once it is healthy, a
+one-shot migration container applies the SQL in [drizzle](drizzle), creates
+the local owner if needed and grants the web role permission to read the
+preference and update only the theme. Next.js waits for migration success.
+Check failures with `docker compose logs migrate`. Run `make down` to stop
+the stack while keeping the database.
+
+After editing [the schema](src/db/schema.ts), run `make migration`, review the
+generated SQL and commit the migration and metadata together. Run
+`make test-integration` to exercise first startup, migration failure and
+recreation with disposable data. The test saves a theme in Chromium, recreates
+the services and opens a fresh browser. It also revokes write permission,
+checks the error and restores permission to test **Retry**.
 
 ## Try a follow-up
 
@@ -44,12 +71,14 @@ its place until you save or discard the change. Canceling a source pauses
 dependent messages until you select a replacement or remove the message.
 
 Lightbox enlarges the selected print. Palette adds colors and details to the
-draft. All three views share one queue. The theme follows the device until
-you choose light or dark mode.
+draft. All three views share one queue. Each demo turn takes eight seconds
+and picks an existing cabin print. Reloading clears the conversation, draft
+and queue. See the [plan for real estimates](docs/architecture.md#follow-ups-and-time-estimates).
 
-Each demo turn takes eight seconds and picks an existing cabin print.
-Reloading clears the conversation, draft and queue. Your browser remembers
-the theme if storage is available. See the [plan for real estimates](docs/architecture.md#follow-ups-and-time-estimates).
+The theme follows your device until you pick light or dark mode. The switch
+takes effect immediately. PostgreSQL saves the choice for the local owner,
+so other browsers see it on their next page load. If saving fails, the tab
+keeps your choice. Select **Retry** to save it without losing your draft.
 
 ## Reach the app over Tailscale
 
@@ -131,12 +160,12 @@ The first release leaves out model comparisons, manual masks and public sign-up.
 Run `make` for the command list. The Make targets build disposable Node 26 tools and use the
 locked pnpm dependencies. Leave the host Node installation and default alone.
 
-| Command                          | What it runs                                          |
-| -------------------------------- | ----------------------------------------------------- |
-| `make check`                     | Prettier, ESLint, TypeScript 6.0.3 and Vitest         |
-| `make lint` and `make format`    | Check style or apply Prettier                         |
-| `make typecheck` and `make test` | Check types or run Vitest separately                  |
-| `make verify`                    | All checks, the Docker context test and browser tests |
+| Command                          | What it runs                                           |
+| -------------------------------- | ------------------------------------------------------ |
+| `make check`                     | Prettier, ESLint, TypeScript 6.0.3 and Vitest          |
+| `make lint` and `make format`    | Check style or apply Prettier                          |
+| `make typecheck` and `make test` | Check types or run Vitest separately                   |
+| `make verify`                    | All checks, Docker context, database and browser tests |
 
 Run `make verify` locally before opening a pull request. The
 [review rules](AGENTS.md#pull-requests) require independent review and
@@ -146,27 +175,30 @@ GitHub runs two jobs in parallel on pull requests into `main` and after each mer
 
 - [checks](.github/workflows/ci.yml) builds the tools image, then checks
   formatting, lint, types, unit tests and Docker exclusions in separate steps.
-- [browser](.github/workflows/e2e.yml) builds the Playwright and production
-  images once each, then runs the gallery and app suites in separate steps.
+- [browser](.github/workflows/e2e.yml) builds the images once each, then runs
+  database, gallery and app tests in separate steps.
 
 Keep the branch up to date with `main`, resolve review conversations and
 wait for both jobs to pass before merging.
 
 ## Browser tests
 
-Run `make test-e2e` to build both images and run both suites. For a single
+Run `make test-e2e` to build the images and run both suites. For a single
 suite, use `make test-gallery` or `make test-app`. Each builds the images it needs.
 
 To reproduce the individual GitHub Actions steps, run these commands in order.
 
-| Command            | Step                                                           |
-| ------------------ | -------------------------------------------------------------- |
-| `make browser`     | Build Playwright with Chromium                                 |
-| `make build-e2e`   | Build the standalone Next.js production image under a test tag |
-| `make run-gallery` | Test the offline gallery on desktop and phone Chromium         |
-| `make run-app`     | Test the production image in a disposable Compose project      |
+| Command                 | Step                                                           |
+| ----------------------- | -------------------------------------------------------------- |
+| `make prepare-postgres` | Pull PostgreSQL for isolated tests                             |
+| `make build-migrator`   | Build the database migration image                             |
+| `make browser`          | Build Playwright with Chromium                                 |
+| `make build-e2e`        | Build the standalone Next.js production image under a test tag |
+| `make run-integration`  | Verify migration and restart behavior                          |
+| `make run-gallery`      | Test the offline gallery on desktop and phone Chromium         |
+| `make run-app`          | Test the production image in a disposable Compose project      |
 
-The two `run-` commands reuse the local images. Rebuild after changing the
+The `run-` commands reuse the local images. Rebuild after changing the
 application or dependencies. To refresh design thumbnails, run `make previews`
 and review the images in `designs/previews/`.
 

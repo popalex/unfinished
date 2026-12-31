@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { readTheme } from "../db/owner";
 import type { ReactNode } from "react";
 import "@fontsource-variable/dm-sans/index.css";
 import "./globals.css";
@@ -8,22 +10,26 @@ export const metadata: Metadata = {
   description: "Preview an illustration series in a private image workspace.",
 };
 
-// Set the palette before the browser paints the server-rendered page.
-const initialTheme = `(() => {
-  let mode;
-  try { mode = localStorage.getItem("appearance"); } catch {}
-  if (mode !== "light" && mode !== "dark") {
-    document.documentElement.dataset.followDevice = "true";
-    mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  document.documentElement.dataset.theme = mode;
-})();`;
+const deviceTheme = `document.documentElement.dataset.theme =
+  matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";`;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  await connection();
+  const theme = await readTheme();
+  const follow = theme === "system";
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme={theme}
+      data-follow-device={follow ? "true" : undefined}
+      suppressHydrationWarning
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: initialTheme }} />
+        {follow && <script dangerouslySetInnerHTML={{ __html: deviceTheme }} />}
       </head>
       <body>{children}</body>
     </html>
