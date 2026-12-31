@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
 
 test.each(["ps", "network", "volume", "image"])(
@@ -78,5 +79,37 @@ test.each(["test-app", "test-database"])(
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("isolated project");
     expect(result.stderr).not.toContain("unexpected Docker call");
+  },
+);
+
+test.each([0, 23])(
+  "keeps credentials until Compose exits with status %i, then removes them",
+  (status) => {
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        `
+      docker() {
+        case "$1 $2" in
+          'compose --profile') printf '%s' '{"services":{"web":{}}}' ;;
+          'compose down')
+            [[ -s $COMPOSE_ENV_FILES ]] || return 42
+            echo "$COMPOSE_ENV_FILES"
+            return "$DOWN_STATUS" ;;
+        esac
+      }
+      export -f docker
+      ./scripts/with-test-stack.sh true
+    `,
+      ],
+      {
+        encoding: "utf8",
+        env: { ...process.env, DOWN_STATUS: String(status) },
+      },
+    );
+    expect(result.status, result.stderr).toBe(status);
+    expect(result.stdout.trim()).toMatch(/\/\.env\.database$/);
+    expect(existsSync(result.stdout.trim())).toBe(false);
   },
 );

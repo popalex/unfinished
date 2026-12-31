@@ -18,9 +18,11 @@ fi
 
 credentials=$(mktemp -d)
 cleanup() {
+  local status=0
+  docker compose down --volumes || status=$?
   rm -f -- "$credentials/.env.database"
   rmdir "$credentials"
-  docker compose down --volumes
+  return "$status"
 }
 trap cleanup EXIT
 ./scripts/database-env.sh "$credentials/.env.database"
