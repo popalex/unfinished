@@ -9,7 +9,7 @@ PNPM := $(RUN) $(TOOLS) pnpm
 .PHONY: help tools browser check test test-e2e verify lint typecheck format previews check-context
 
 help:  ## Show the available commands
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk -F ':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 node_modules:
 	mkdir -p node_modules
@@ -78,7 +78,9 @@ build: check-ports  ## Build the standalone production image
 down:  ## Stop the project and preserve named volumes
 	docker compose --profile '*' down
 
-status ps:  ## Show running services and health
+ps: status
+
+status:  ## Show running services and health
 	docker compose --profile '*' ps -a
 
 logs:  ## Follow the Next.js logs
