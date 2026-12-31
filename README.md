@@ -1,4 +1,4 @@
-# imagegen-harness
+# Unfinished
 
 A personal web chat for generating and editing images. The first release will run
 on a private Docker network and send image jobs to Runpod on demand. For

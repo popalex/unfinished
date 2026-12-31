@@ -6,8 +6,9 @@ import "@fontsource-variable/dm-sans/index.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cabin studies | Imagegen",
-  description: "Preview an illustration series in a private image workspace.",
+  title: "Cabin studies | Unfinished",
+  description:
+    "Explore four alpine prints and try edits in Unfinished, a private image workspace.",
 };
 
 const deviceTheme = `document.documentElement.dataset.theme =

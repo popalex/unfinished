@@ -56,18 +56,15 @@ export function Studio() {
         <span className="brand">
           <svg
             aria-hidden="true"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+            width="28"
+            height="28"
+            viewBox="0 0 32 32"
+            fill="currentColor"
           >
-            <rect x="3" y="3" width="18" height="18" rx="4" />
-            <path d="M3 16l6-6 7 7 5-5" />
-            <circle cx="16" cy="8" r="1" />
+            <path d="M2 3h7v14a6 6 0 0 0 12 0v-4h7v4a13 13 0 0 1-26 0Z" />
+            <path fill="var(--chip)" d="m22 1 7 1.5-1.5 7-7-1.5Z" />
           </svg>
-          Imagegen
+          <span>Unfinished</span>
         </span>
         <nav aria-label="Workspace">
           {views.map((name, index) => (

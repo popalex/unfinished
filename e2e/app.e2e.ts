@@ -211,3 +211,37 @@ test.describe("render queue", () => {
     await expect(page.getByLabel("Edit source")).toHaveValue("Lakeside");
   });
 });
+
+test("keeps the mark, views and theme control separate at narrow widths", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("Cabin studies | Unfinished");
+  const icon = await page
+    .locator('link[rel="icon"][type="image/svg+xml"]')
+    .first()
+    .getAttribute("href");
+  expect(icon).toBeTruthy();
+  const response = await page.request.get(icon ?? "");
+  expect(response.headers()["content-type"]).toContain("image/svg+xml");
+  await expect(page.locator("header .brand")).toHaveText("Unfinished");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 369, 370, 375, 390, 600, 601, 850, 851]) {
+    await page.setViewportSize({ width, height: 780 });
+    const layout = await page.locator("header").evaluate((header) => {
+      const [brand, nav, theme] = Array.from(header.children, (el) =>
+        el.getBoundingClientRect(),
+      );
+      return (
+        brand &&
+        nav &&
+        theme &&
+        brand.right <= nav.left &&
+        nav.right <= theme.left &&
+        theme.right <= innerWidth &&
+        document.documentElement.scrollWidth <= innerWidth
+      );
+    });
+    expect(layout, `Header at ${width}px`).toBe(true);
+  }
+});
