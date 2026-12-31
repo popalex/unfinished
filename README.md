@@ -105,6 +105,11 @@ Both modes reuse the same identity volume. Run `make down-tailscale` to stop
 access immediately. Remove the profile and `DEV_HOST` to keep it off on the
 next start. See [.env.example](.env.example).
 
+## Compare the Unfinished marks
+
+Open [the four logo studies](designs/identity/index.html) and select a mark
+to compare it in the light and dark headers. The page works offline.
+
 ## Try the offline workspace
 
 Open [designs/index.html](designs/index.html) in a browser. Chat opens first.
