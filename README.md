@@ -162,6 +162,7 @@ tree to the builder.
 
 ## License
 
-The project owner has yet to choose a software license. The bundled fonts
-have their own licenses in [designs/assets](designs/assets) and
-[public](public/dm-sans-license.txt).
+The software uses the [Apache License 2.0](LICENSE).
+
+The bundled fonts use the SIL Open Font License 1.1. See the notices in
+[designs/assets](designs/assets) and the [DM Sans notice](public/dm-sans-license.txt).
