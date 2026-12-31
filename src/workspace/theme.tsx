@@ -7,33 +7,27 @@ export function Theme() {
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     function sync() {
-      let value;
-      try {
-        value = localStorage.getItem("appearance");
-      } catch {
-        /* Storage can be disabled. */
-      }
       setMode(
-        value === "dark" || value === "light"
-          ? value
-          : media.matches
-            ? "dark"
-            : "light",
+        document.documentElement.dataset.theme === "dark" ? "dark" : "light",
       );
     }
     sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    function followDevice() {
+      if (!document.documentElement.dataset.followDevice) return;
+      document.documentElement.dataset.theme = media.matches ? "dark" : "light";
+      sync();
+    }
+    media.addEventListener("change", followDevice);
+    return () => media.removeEventListener("change", followDevice);
   }, []);
-  useEffect(() => {
-    if (mode) document.documentElement.dataset.theme = mode;
-  }, [mode]);
   const next = mode === "dark" ? "light" : "dark";
   return (
     <button
       aria-label={`Use ${next} mode`}
       className="theme"
       onClick={() => {
+        delete document.documentElement.dataset.followDevice;
+        document.documentElement.dataset.theme = next;
         setMode(next);
         try {
           localStorage.setItem("appearance", next);

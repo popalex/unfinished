@@ -74,6 +74,19 @@ test("keeps the selection and draft across all views and remembers appearance", 
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
 });
 
+test("paints the saved palette before the app scripts load", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => localStorage.setItem("appearance", "dark"));
+  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(25, 28, 32)",
+  );
+});
+
 test.describe("render queue", () => {
   test.beforeEach(async ({ page }) => {
     const time = new Date("2026-01-01T10:00:00Z");
