@@ -147,6 +147,33 @@ test.describe("render queue", () => {
     );
   });
 
+  test("leaves room for the source label beside an active queue on small phones", async ({
+    page,
+  }) => {
+    const message = page.getByRole("textbox", { name: "Message", exact: true });
+    const picker = page.getByLabel("Edit source");
+    await message.fill("Night");
+    await message.press("Enter");
+    await message.fill("Keep the door");
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 700 });
+      await expect(picker).toHaveValue("latest");
+      const button = page.getByRole("button", { name: "Queue", exact: true });
+      await expect(button).toBeInViewport();
+      const bottom = await picker.evaluate(
+        (el) => el.getBoundingClientRect().bottom,
+      );
+      expect(
+        await button.evaluate((el) => el.getBoundingClientRect().top),
+      ).toBeGreaterThanOrEqual(bottom);
+    }
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(picker).toHaveValue("missing");
+    await picker.selectOption("Blue hour");
+    await expect(message).toHaveValue("Keep the door");
+  });
+
   test("keeps a draft tied to its source when the queue changes", async ({
     page,
   }) => {
