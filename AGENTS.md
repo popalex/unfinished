@@ -12,6 +12,25 @@
 - Before merging, review `git diff main...HEAD` and check the full feature.
   Report which checks passed and which still need a live service or GPU.
 
+## Pull requests
+
+Use feature branches and open pull requests against `main` when GitHub is
+available. Never merge directly into `main`. Follow these steps before opening one.
+
+1. Run `make verify` on the proposed changes. Require passing checks,
+   including the production build and both full browser suites.
+2. Ask an independent code review agent to review the full diff against
+   `main`. Address every finding or record the reason for deferring it.
+3. Fix security, privacy, data loss and duplicate charge risks even when
+   rare. Fix broken requirements, regressions and missing tests for those
+   paths. Track low-impact edge cases with a reason and a way to reproduce
+   them. Explain any false positives. Style preferences alone can wait.
+4. After changes, rerun verification and have the reviewer check the fixes.
+   Report the commit, results, unresolved risks and any checks that still
+   need a live service.
+5. Ask the user for permission to open this pull request. Wait for explicit
+   approval for the reviewed changes.
+
 ## Commit messages
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
