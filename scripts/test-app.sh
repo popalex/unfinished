@@ -4,7 +4,7 @@ set -euo pipefail
 nonce=$(od -An -N12 -tx1 /dev/urandom | tr -d '[:space:]')
 [[ $nonce =~ ^[0-9a-f]{24}$ ]] || exit 1
 export COMPOSE_PROJECT_NAME="imagegen-e2e-$nonce"
-export COMPOSE_FILE=compose.yaml COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PROFILES=""
+export COMPOSE_FILE=compose.yaml:compose.e2e.yaml COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PROFILES=""
 ./scripts/check-ports.sh
 label="label=com.docker.compose.project=$COMPOSE_PROJECT_NAME"
 containers=$(docker ps -aq --filter "$label")
@@ -16,10 +16,9 @@ if [[ -n $containers$networks$volumes$images ]]; then
   exit 1
 fi
 
-trap 'docker compose down --rmi local' EXIT
-docker compose up --wait --wait-timeout 90 --build web
-mkdir -p playwright-report
-docker run --rm --init --network "${COMPOSE_PROJECT_NAME}_web" \
+trap 'docker compose down' EXIT
+docker compose up --wait --wait-timeout 90 --no-build --pull never web
+docker run --rm --init --pull never --network "${COMPOSE_PROJECT_NAME}_web" \
   --user "$(id -u):$(id -g)" -v "$PWD:/work:ro" -v /work/node_modules \
   -v "$PWD/playwright-report:/work/playwright-report" \
   -e APP_URL=http://web:3000 -e PLAYWRIGHT_HTML_OUTPUT_DIR=/work/playwright-report/app \

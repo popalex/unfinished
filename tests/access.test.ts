@@ -51,16 +51,34 @@ test("Serve forwards HTTPS privately and keeps its identity separate", () => {
   });
 });
 
-test.each(["compose.yaml", "compose.yaml:compose.dev.yaml"])(
-  "checks all profiles in %s",
-  (files) => {
-    execFileSync("./scripts/check-ports.sh", {
-      env: {
-        ...process.env,
-        COMPOSE_DISABLE_ENV_FILE: "1",
-        COMPOSE_PROJECT_NAME: "access-test",
-        COMPOSE_FILE: files,
+test.each([
+  "compose.yaml",
+  "compose.yaml:compose.dev.yaml",
+  "compose.yaml:compose.e2e.yaml",
+])("checks all profiles in %s", (files) => {
+  execFileSync("./scripts/check-ports.sh", {
+    env: {
+      ...process.env,
+      COMPOSE_DISABLE_ENV_FILE: "1",
+      COMPOSE_PROJECT_NAME: "access-test",
+      COMPOSE_FILE: files,
+    },
+  });
+});
+
+test("the browser suite uses the production target with a dedicated local tag", () => {
+  const config: unknown = JSON.parse(
+    compose("-f", "compose.yaml", "-f", "compose.e2e.yaml"),
+  );
+  expect(config).toMatchObject({
+    services: {
+      web: {
+        build: { target: "production" },
+        image: "imagegen-harness-e2e-web:local",
+        pull_policy: "never",
       },
-    });
-  },
-);
+    },
+  });
+  expect(config).not.toHaveProperty("services.tailscale");
+  expect(config).not.toHaveProperty("services.web.volumes");
+});

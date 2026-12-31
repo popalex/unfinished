@@ -20,4 +20,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: make check check-context build
+      - name: Build the Node.js tools image
+        run: make tools
+      - name: Check formatting
+        run: make run-format-check
+      - name: Lint with ESLint
+        run: make run-lint
+      - name: Check TypeScript
+        run: make run-typecheck
+      - name: Run unit tests
+        run: make run-test
+      - name: Check Docker build exclusions
+        run: make check-context
