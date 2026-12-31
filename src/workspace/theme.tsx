@@ -26,7 +26,7 @@ export function Theme() {
     return () => media.removeEventListener("change", sync);
   }, []);
   useEffect(() => {
-    if (mode) document.documentElement.style.colorScheme = mode;
+    if (mode) document.documentElement.dataset.theme = mode;
   }, [mode]);
   const next = mode === "dark" ? "light" : "dark";
   return (

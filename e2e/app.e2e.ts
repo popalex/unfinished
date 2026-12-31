@@ -43,6 +43,14 @@ test("keeps the selection and draft across all views and remembers appearance", 
     for (const name of ["Lightbox", "Palette", "Chat"]) {
       await page.getByRole("button", { name, exact: true }).click();
       await expect(page.locator("html")).toHaveCSS("color-scheme", mode);
+      await expect(page.getByRole("region", { name: "Messages" })).toHaveCSS(
+        "background-color",
+        mode === "dark" ? "rgb(25, 28, 32)" : "rgb(255, 255, 255)",
+      );
+      await expect(page.locator("body")).toHaveCSS(
+        "color",
+        mode === "dark" ? "rgb(246, 245, 240)" : "rgb(32, 39, 40)",
+      );
       await expect(page.getByLabel("Edit source")).toHaveValue("Lakeside");
       await expect(message).toHaveValue("Keep the door");
       expect(

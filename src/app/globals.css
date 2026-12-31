@@ -2,15 +2,30 @@
 @source "../";
 
 :root {
-  color-scheme: light dark;
-  --paper: light-dark(#fff, #191c20);
-  --ink: light-dark(#202728, #f6f5f0);
-  --soft: light-dark(#f5f7f8, #22262b);
-  --wash: light-dark(#edf0f1, #30353a);
-  --muted: light-dark(#52615e, #bcc6ca);
-  --accent: light-dark(#096450, #ffb661);
-  --inverse: light-dark(white, #291906);
-  --line: light-dark(#dde2e2, #3a4045);
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #202728;
+  --soft: #f5f7f8;
+  --wash: #edf0f1;
+  --muted: #52615e;
+  --accent: #096450;
+  --inverse: white;
+  --line: #dde2e2;
+  --palette: #f6f5eb;
+  --error: #ab2824;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #191c20;
+  --ink: #f6f5f0;
+  --soft: #22262b;
+  --wash: #30353a;
+  --muted: #bcc6ca;
+  --accent: #ffb661;
+  --inverse: #291906;
+  --line: #3a4045;
+  --palette: #1c211f;
+  --error: #ffaaaa;
 }
 body {
   background: var(--paper);
@@ -217,7 +232,7 @@ footer {
   border-radius: 12px;
 }
 [data-view="Palette"] .desk {
-  background: light-dark(#f6f5eb, #1c211f);
+  background: var(--palette);
 }
 [data-view="Palette"] .scene {
   width: min(100%, 1090px);
@@ -317,7 +332,7 @@ footer button span {
   line-height: 1;
 }
 [role="alert"] {
-  color: light-dark(#ab2824, #ffaaaa);
+  color: var(--error);
   font-size: 14px;
 }
 .jobs,
