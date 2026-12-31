@@ -109,7 +109,7 @@ Branch `feat/private-compose`
   navigate to `http://web:3000` without host port forwarding.
 - Split browser commands into the existing offline gallery suite and the
   new app suite. Scope offline mode to the gallery. Make `make test-e2e`
-  run both locally and in the nightly and manual workflows.
+  run both locally and on GitHub for pull requests, merges, nightly runs and manual runs.
 - Extend `make check-ports` coverage to the real base, development and test
   file combinations. Retain the negative fixtures for loopback, dynamic
   ports and host networking. Inspect running containers for actual bindings.
@@ -197,7 +197,7 @@ Branch `test/phase-one-stack`
   before destructive cleanup. Preserve the development stack.
 - Add the production build, resolved Compose checks and a short database and
   storage integration run to PR and main CI. Run the full browser suite locally
-  before merging and in the existing nightly and manual workflows.
+  before opening a pull request and on GitHub before and after each merge.
 
 **Accept when** the suite passes twice from a clean start and a deliberately
 failed test still leaves useful diagnostics and no test volumes. Verify an

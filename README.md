@@ -134,9 +134,17 @@ locked pnpm dependencies. Leave the host Node installation and default alone.
 | `make typecheck` and `make test` | Check types or run Vitest separately                  |
 | `make verify`                    | All checks, the Docker context test and browser tests |
 
-[GitHub Actions](.github/workflows/ci.yml) runs `make check check-context build` on pull requests
-and pushes to `main`. Run `make verify` locally before requesting a pull request.
-The [review rules](AGENTS.md#pull-requests) require an independent review and the owner's approval before opening one.
+Run `make verify` locally before opening a pull request. The
+[review rules](AGENTS.md#pull-requests) require independent review and
+the owner's approval before opening one.
+
+GitHub runs two jobs in parallel on pull requests into `main` and after each merge.
+
+- [checks](.github/workflows/ci.yml) runs `make check check-context build`.
+- [browser](.github/workflows/e2e.yml) runs `make test-e2e` on desktop and phone Chromium.
+
+Keep the branch up to date with `main`, resolve review conversations and
+wait for both jobs to pass before merging.
 
 ## Browser tests
 
@@ -146,8 +154,8 @@ Run `make test-e2e` to build the Chromium image and run Playwright.
 desktop and phone layouts. To refresh the gallery thumbnails after changing
 a design, run `make previews` and review the images in `designs/previews/`.
 
-The [browser workflow](.github/workflows/e2e.yml) runs nightly on the default
-branch and on demand. It keeps the Playwright report for seven days.
+The browser workflow also runs nightly and on demand. Download its Playwright
+report from the workflow run within seven days.
 
 ## Docker build context
 
