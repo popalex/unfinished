@@ -136,6 +136,23 @@ test.describe("render queue", () => {
     await expect(page.getByText("#5 on Wildflowers")).toBeVisible();
   });
 
+  test("keeps a completed result when Cancel arrives at the deadline", async ({
+    page,
+  }) => {
+    const message = page.getByRole("textbox", { name: "Message", exact: true });
+    await message.fill("Night");
+    await message.press("Enter");
+    await page.clock.setSystemTime(new Date("2026-01-01T10:01:08Z"));
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+      page.getByText("1 ready · Latest sample Blue hour"),
+    ).toBeVisible();
+    await expect(page.getByLabel("Edit source")).toHaveValue("latest");
+    await expect(
+      page.getByRole("link", { name: "Open Blue hour" }),
+    ).toBeVisible();
+  });
+
   test("requires a new source after cancellation and permits removal", async ({
     page,
   }) => {

@@ -19,14 +19,16 @@ type View = (typeof views)[number];
 
 export function Studio() {
   const [view, setView] = useState<View>("Chat");
-  const [source, setSource] = useState<Source>("First snow");
+  const [target, setSource] = useState<Source>("First snow");
   const [preview, setPreview] = useState<Print>("First snow");
   const [draft, setDraft] = useState("");
   const [error, setError] = useState(false);
   const [queue, dispatch] = useReducer(reduceQueue, emptyQueue);
   const input = useRef<HTMLTextAreaElement>(null);
   const last = queue.messages.at(-1);
-  const missing = missingSource(queue.messages, source);
+  const lostTarget = missingSource(queue.messages, target);
+  const missing = lostTarget && draft.length > 0;
+  const source = lostTarget && !missing ? (last?.id ?? preview) : target;
   const selected = sourcePrint(queue.messages, source) ?? preview;
   function pin(print: Print) {
     setSource(print);
@@ -43,6 +45,7 @@ export function Studio() {
   }, [queue.finish]);
 
   function update(text: string) {
+    if (!draft && text) setSource(source);
     setDraft(text);
     setError(false);
   }
@@ -147,17 +150,7 @@ export function Studio() {
           <section className="compose" aria-label="Messages">
             <Messages
               queue={queue}
-              dispatch={(action) => {
-                if (
-                  action.type === "cancel" &&
-                  action.id === source &&
-                  !draft.trim()
-                ) {
-                  const previous = queue.messages.at(-2);
-                  setSource(previous?.id ?? selected);
-                }
-                dispatch(action);
-              }}
+              dispatch={dispatch}
               selected={selected}
               select={pin}
             />
