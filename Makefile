@@ -89,9 +89,9 @@ previews: browser  ## Rebuild the design gallery thumbnails
 	$(RUN) -v "$(CURDIR)/designs/previews:/work/designs/previews" $(BROWSER) pnpm designs:previews
 
 .PHONY: test-integration run-integration
-test-integration: prepare-postgres build-migrator build-e2e  ## Test migrations and restart with disposable PostgreSQL
+test-integration: browser prepare-postgres build-migrator build-e2e  ## Test migrations and restart with disposable PostgreSQL
 test-integration run-integration:
-	./scripts/with-test-stack.sh ./scripts/test-database.sh
+	./scripts/with-test-stack.sh ./scripts/test-database.sh $(BROWSER)
 
 verify: check check-context test-e2e test-integration  ## Run all checks and browser tests
 

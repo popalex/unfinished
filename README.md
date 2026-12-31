@@ -49,7 +49,9 @@ the stack while keeping the database.
 After editing [the schema](src/db/schema.ts), run `make migration`, review the
 generated SQL and commit the migration and metadata together. Run
 `make test-integration` to exercise first startup, migration failure and
-recreation with disposable data.
+recreation with disposable data. The test saves a theme in Chromium, recreates
+the services and opens a fresh browser. It also revokes write permission,
+checks the error and restores permission to test **Retry**.
 
 ## Try a follow-up
 
@@ -63,12 +65,14 @@ its place until you save or discard the change. Canceling a source pauses
 dependent messages until you select a replacement or remove the message.
 
 Lightbox enlarges the selected print. Palette adds colors and details to the
-draft. All three views share one queue. The theme follows the device until
-you choose light or dark mode.
+draft. All three views share one queue. Each demo turn takes eight seconds
+and picks an existing cabin print. Reloading clears the conversation, draft
+and queue. See the [plan for real estimates](docs/architecture.md#follow-ups-and-time-estimates).
 
-Each demo turn takes eight seconds and picks an existing cabin print.
-Reloading clears the conversation, draft and queue. Your browser remembers
-the theme if storage is available. See the [plan for real estimates](docs/architecture.md#follow-ups-and-time-estimates).
+The theme follows your device until you pick light or dark mode. The switch
+takes effect immediately. PostgreSQL saves the choice for the local owner,
+so other browsers see it on their next page load. If saving fails, the tab
+keeps your choice. Select **Retry** to save it without losing your draft.
 
 ## Reach the app over Tailscale
 
@@ -150,12 +154,12 @@ The first release leaves out model comparisons, manual masks and public sign-up.
 Run `make` for the command list. The Make targets build disposable Node 26 tools and use the
 locked pnpm dependencies. Leave the host Node installation and default alone.
 
-| Command                          | What it runs                                          |
-| -------------------------------- | ----------------------------------------------------- |
-| `make check`                     | Prettier, ESLint, TypeScript 6.0.3 and Vitest         |
-| `make lint` and `make format`    | Check style or apply Prettier                         |
-| `make typecheck` and `make test` | Check types or run Vitest separately                  |
-| `make verify`                    | All checks, the Docker context test and browser tests |
+| Command                          | What it runs                                           |
+| -------------------------------- | ------------------------------------------------------ |
+| `make check`                     | Prettier, ESLint, TypeScript 6.0.3 and Vitest          |
+| `make lint` and `make format`    | Check style or apply Prettier                          |
+| `make typecheck` and `make test` | Check types or run Vitest separately                   |
+| `make verify`                    | All checks, Docker context, database and browser tests |
 
 Run `make verify` locally before opening a pull request. The
 [review rules](AGENTS.md#pull-requests) require independent review and
@@ -173,7 +177,7 @@ wait for both jobs to pass before merging.
 
 ## Browser tests
 
-Run `make test-e2e` to build both images and run both suites. For a single
+Run `make test-e2e` to build the images and run both suites. For a single
 suite, use `make test-gallery` or `make test-app`. Each builds the images it needs.
 
 To reproduce the individual GitHub Actions steps, run these commands in order.

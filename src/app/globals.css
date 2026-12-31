@@ -473,3 +473,18 @@ footer button span {
     position: static;
   }
 }
+.save-error {
+  position: fixed;
+  top: 62px;
+  right: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 16px;
+  z-index: 2;
+  background: var(--paper);
+  border: 1px solid var(--error);
+  border-radius: 12px;
+}
+.save-error button {
+  padding: 6px;
+  text-decoration: underline;
+}

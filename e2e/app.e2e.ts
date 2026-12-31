@@ -1,4 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function chooseTheme(page: Page, mode: "light" | "dark") {
+  const toggle = page.locator(".theme");
+  await expect(toggle).toBeEnabled();
+  if ((await page.locator("html").getAttribute("data-theme")) !== mode) {
+    await page.getByRole("button", { name: `Use ${mode} mode` }).click();
+    await expect(toggle).toBeEnabled();
+    await expect(page.locator(".save-error")).toHaveCount(0);
+  }
+  await expect(page.locator("html")).toHaveCSS("color-scheme", mode);
+}
 
 test("the private server returns an uncached health response", async ({
   request,
@@ -38,8 +49,8 @@ test("keeps the selection and draft across all views and remembers appearance", 
   ).toHaveAttribute("aria-pressed", "true");
   await message.fill("Keep the door");
   await page.getByRole("button", { name: "Lakeside" }).last().click();
-  await page.getByRole("button", { name: "Use dark mode" }).click();
-  for (const mode of ["dark", "light"]) {
+  for (const mode of ["dark", "light"] as const) {
+    await chooseTheme(page, mode);
     for (const name of ["Lightbox", "Palette", "Chat"]) {
       await page.getByRole("button", { name, exact: true }).click();
       await expect(page.locator("html")).toHaveCSS("color-scheme", mode);
@@ -59,12 +70,8 @@ test("keeps the selection and draft across all views and remembers appearance", 
         ),
       ).toBe(true);
     }
-    await page
-      .getByRole("button", {
-        name: mode === "dark" ? "Use light mode" : "Use dark mode",
-      })
-      .click();
   }
+  await chooseTheme(page, "dark");
   await page
     .getByRole("button", { name: "Chat", exact: true })
     .press("ArrowLeft");
@@ -74,17 +81,26 @@ test("keeps the selection and draft across all views and remembers appearance", 
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
 });
 
-test("paints the saved palette before the app scripts load", async ({
+test("renders the saved theme for a new browser without JavaScript", async ({
   page,
+  browser,
 }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.addInitScript(() => localStorage.setItem("appearance", "dark"));
-  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
   await page.goto("/");
-  await expect(page.locator("body")).toHaveCSS(
-    "background-color",
-    "rgb(25, 28, 32)",
-  );
+  await chooseTheme(page, "light");
+  await chooseTheme(page, "dark");
+  const fresh = await browser.newPage({
+    javaScriptEnabled: false,
+    colorScheme: "light",
+  });
+  try {
+    await fresh.goto(page.url());
+    await expect(fresh.locator("body")).toHaveCSS(
+      "background-color",
+      "rgb(25, 28, 32)",
+    );
+  } finally {
+    await fresh.close();
+  }
 });
 
 test.describe("render queue", () => {
