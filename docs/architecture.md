@@ -45,13 +45,13 @@ the host's ports free. The host itself remains trusted.
 
 ## Private access
 
-| Mode        | How to reach the app                                                                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| Docker only | A client on the project's web network calls `http://web:3000`.                                           |
-| Tailscale   | Enable `COMPOSE_PROFILES=tailscale`. Open `https://imagegen.<tailnet>.ts.net` from an authorized device. |
+| Mode        | How to reach the app                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| Docker only | A client on the project's web network calls `http://web:3000`.                                              |
+| Tailscale   | Set `DEV_HOST` to the tailnet DNS name for development. Enable `COMPOSE_PROFILES=tailscale` for production. |
 
 Use the Phonies pattern with a separate [Tailscale container](https://tailscale.com/kb/1282/docker).
-Give it the hostname `imagegen` and its own persistent login volume. Keep the
+Use the device label from `DEV_HOST` for development and `TS_HOSTNAME` for production. Preserve the login volume. Keep the
 host's Tailscale configuration and the Phonies login separate. Configure
 [Tailscale Serve](https://tailscale.com/kb/1312/serve) to terminate HTTPS on
 the container's tailnet address and forward the UI and API to `http://web:3000`.
