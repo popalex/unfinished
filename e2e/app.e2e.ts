@@ -26,3 +26,134 @@ test("loads the cabin studies and local artwork", async ({ page }) => {
     ),
   ).toBe(true);
 });
+
+test("keeps the selection and draft across all views and remembers appearance", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const message = page.getByRole("textbox", { name: "Message", exact: true });
+  await expect(
+    page.getByRole("button", { name: "Chat", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await message.fill("Keep the door");
+  await page.getByRole("button", { name: "Lakeside" }).last().click();
+  await page.getByRole("button", { name: "Use dark mode" }).click();
+  for (const mode of ["dark", "light"]) {
+    for (const name of ["Lightbox", "Palette", "Chat"]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await expect(page.locator("html")).toHaveCSS("color-scheme", mode);
+      await expect(page.getByLabel("Edit source")).toHaveValue("Lakeside");
+      await expect(message).toHaveValue("Keep the door");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    await page
+      .getByRole("button", {
+        name: mode === "dark" ? "Use light mode" : "Use dark mode",
+      })
+      .click();
+  }
+  await page
+    .getByRole("button", { name: "Chat", exact: true })
+    .press("ArrowLeft");
+  await page.getByRole("button", { name: "+ Full moon" }).click();
+  await expect(message).toHaveValue("Keep the door, Full moon");
+  await page.reload();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+});
+
+test.describe("render queue", () => {
+  test.beforeEach(async ({ page }) => {
+    const time = new Date("2026-01-01T10:00:00Z");
+    await page.clock.install({ time });
+    await page.goto("/");
+    await page.clock.pauseAt(new Date(time.getTime() + 60000));
+  });
+
+  test("accepts, holds and edits follow-ups while the first sample renders", async ({
+    page,
+  }) => {
+    const message = page.getByRole("textbox", { name: "Message", exact: true });
+    await message.press("Enter");
+    await expect(page.locator("form").getByRole("alert")).toContainText(
+      "Write a message",
+    );
+    await message.fill("Night");
+    await message.press("Enter");
+    await expect(page.getByText("Rendering · 8s left")).toBeVisible();
+    await expect(message).toBeFocused();
+    await page.clock.fastForward(3000);
+    await message.fill("Spring");
+    await page.getByRole("button", { name: "Queue", exact: true }).click();
+    await expect(page.getByText("Queued 1 · starts in 5s")).toBeVisible();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByLabel("Edit queued message").fill("Winter");
+    await page.clock.fastForward(6000);
+    await expect(page.getByText("Editing · on hold")).toBeVisible();
+    await expect(
+      page.getByText("1 ready · Latest sample Blue hour"),
+    ).toBeVisible();
+    await message.fill("Keep this draft");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Rendering · 8s left")).toBeVisible();
+    await page.clock.fastForward(8000);
+    await expect(
+      page.getByText("2 ready · Latest sample First snow"),
+    ).toBeVisible();
+    await expect(message).toHaveValue("Keep this draft");
+    await expect(page.getByRole("list", { name: "Render queue" })).toHaveCount(
+      0,
+    );
+  });
+
+  test("keeps a draft tied to its source when the queue changes", async ({
+    page,
+  }) => {
+    const message = page.getByRole("textbox", { name: "Message", exact: true });
+    const picker = page.getByLabel("Edit source");
+    await picker.selectOption("Lakeside");
+    for (const prompt of ["Night", "Snow", "Spring", "Summer"]) {
+      await message.fill(prompt);
+      await message.press("Enter");
+    }
+    await expect(page.getByText("8s demo · 4 pending")).toBeInViewport();
+    await expect(
+      page.getByRole("link", { name: "Open Lakeside" }),
+    ).toBeVisible();
+    await message.fill("Keep the windows");
+    await page.getByRole("button", { name: "Remove" }).last().click();
+    await message.press("Enter");
+    await expect(
+      page.getByText("Source canceled. Pick another image for this draft."),
+    ).toBeVisible();
+    await expect(message).toHaveValue("Keep the windows");
+    await picker.selectOption("Wildflowers");
+    await message.press("Enter");
+    await expect(page.getByText("#5 on Wildflowers")).toBeVisible();
+  });
+
+  test("requires a new source after cancellation and permits removal", async ({
+    page,
+  }) => {
+    const message = page.getByRole("textbox", { name: "Message", exact: true });
+    for (const prompt of ["Night", "Snow", "Spring"]) {
+      await message.fill(prompt);
+      await message.press("Enter");
+    }
+    await page.getByRole("button", { name: "Remove" }).last().click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Source canceled")).toBeVisible();
+    await page.getByLabel("Edit source").selectOption("Lakeside");
+    await page.getByRole("button", { name: "Use Lakeside instead" }).click();
+    await expect(page.getByText("#2 on Lakeside")).toBeVisible();
+    await page.clock.fastForward(8000);
+    await expect(
+      page.getByText("1 ready · Latest sample First snow"),
+    ).toBeVisible();
+    await expect(page.getByLabel("Edit source")).toHaveValue("Lakeside");
+  });
+});

@@ -32,6 +32,25 @@ Check the server from the host with `docker compose exec web node -e
 The app displays sample prints. It has no database or GPU connection yet.
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
 
+## Try a follow-up
+
+In Chat, send "Make it night" and then "Add snow" before the first timer
+ends. The first message shows seconds remaining. The next shows how long
+it will wait. Use Enter to send and Shift+Enter for another line.
+
+The next message uses the previous result by default. Pick a print to start
+a separate edit. You can edit or remove waiting messages. An open edit holds
+its place until you save or discard the change. Canceling a source pauses
+dependent messages until you select a replacement or remove the message.
+
+Lightbox enlarges the selected print. Palette adds colors and details to the
+draft. All three views share one queue. The theme follows the device until
+you choose light or dark mode.
+
+Each demo turn takes eight seconds and picks an existing cabin print.
+Reloading clears the conversation, draft and queue. Your browser remembers
+the theme if storage is available. See the [plan for real estimates](docs/architecture.md#follow-ups-and-time-estimates).
+
 ## Reach the app over Tailscale
 
 The app has no login yet. Restrict access to your own devices in the
@@ -68,7 +87,7 @@ Open **All designs** to browse the original ten studies. The demo uses four
 sample prints. Reloading resets the draft and selection. Copy the whole
 `designs/` folder to use it offline on another machine.
 
-## A typical conversation
+## A planned conversation with the image worker
 
 > Draw four versions of a mountain cabin at sunset.
 
@@ -115,8 +134,9 @@ locked pnpm dependencies. Leave the host Node installation and default alone.
 | `make typecheck` and `make test` | Check types or run Vitest separately                  |
 | `make verify`                    | All checks, the Docker context test and browser tests |
 
-[GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests
-and pushes to `main`. CI installs dependencies from the committed lockfile.
+[GitHub Actions](.github/workflows/ci.yml) runs `make check check-context build` on pull requests
+and pushes to `main`. Run `make verify` locally before requesting a pull request.
+The [review rules](AGENTS.md#pull-requests) require an independent review and the owner's approval before opening one.
 
 ## Browser tests
 
