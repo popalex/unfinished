@@ -4,34 +4,45 @@ TOOLS := imagegen-harness-tools:local
 BROWSER := imagegen-harness-browser:local
 RUN := docker run --rm --init --network none --user $(shell id -u):$(shell id -g) \
 	-v "$(CURDIR):/work:ro" -v /work/node_modules
-PNPM := $(RUN) $(TOOLS) pnpm
+PNPM := $(RUN) --pull never $(TOOLS) pnpm
 
 .PHONY: help tools browser check test test-e2e verify lint typecheck format previews check-context
 
 help:  ## Show the available commands
 	@awk -F ':.*## ' '/^[a-z0-9-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-node_modules:
-	mkdir -p node_modules
+node_modules playwright-report:
+	mkdir -p $@
 
-tools: | node_modules
-	docker build -q --target tools -t $(TOOLS) .
+tools: | node_modules  ## Build the Node.js tools image
+	docker build --target tools -t $(TOOLS) .
 
-browser: | node_modules
-	docker build -q --target browser -t $(BROWSER) .
+browser: | node_modules  ## Build the Playwright image
+	docker build --target browser -t $(BROWSER) .
 
 check: tools  ## Check formatting, lint, types and unit tests
 	$(PNPM) check
 
 test: tools  ## Run Vitest
+typecheck: tools  ## Check TypeScript
+
+.PHONY: run-format-check run-lint run-typecheck run-test
+
+run-format-check: | node_modules
+	$(PNPM) format:check
+
+run-lint: | node_modules
+	$(PNPM) lint
+
+typecheck run-typecheck: | node_modules
+	$(PNPM) typecheck
+
+test run-test: | node_modules
 	$(PNPM) test
 
 lint: tools  ## Check formatting and lint
 	$(PNPM) format:check
 	$(PNPM) lint
-
-typecheck: tools  ## Check TypeScript
-	$(PNPM) typecheck
 
 format: tools  ## Apply Prettier to the working tree
 	docker run --rm --network none --user $(shell id -u):$(shell id -g) \
@@ -40,15 +51,25 @@ format: tools  ## Apply Prettier to the working tree
 check-context:  ## Verify Docker excludes secrets and local stores
 	./scripts/check-build-context.sh
 
-.PHONY: test-app test-gallery
-test-e2e: test-gallery test-app  ## Run all desktop and phone browser tests
+.PHONY: build-e2e test-app test-gallery run-app run-gallery
 
-test-app: browser  ## Test the standalone server on a disposable network
+build-e2e: export COMPOSE_FILE := compose.yaml:compose.e2e.yaml
+build-e2e: export COMPOSE_DISABLE_ENV_FILE := 1
+build-e2e: export COMPOSE_PROFILES :=
+build-e2e:  ## Build the production image for browser tests
+	./scripts/check-ports.sh
+	docker compose build web
+
+test-e2e: browser build-e2e test-gallery test-app  ## Run all desktop and phone browser tests
+
+test-app: browser build-e2e  ## Test the standalone server on a disposable network
+test-gallery: browser  ## Test the offline design studies
+
+test-app run-app: | node_modules playwright-report
 	./scripts/test-app.sh $(BROWSER)
 
-test-gallery: browser  ## Test the offline design studies
-	mkdir -p playwright-report
-	$(RUN) -v "$(CURDIR)/playwright-report:/work/playwright-report" \
+test-gallery run-gallery: | node_modules playwright-report
+	$(RUN) --pull never -v "$(CURDIR)/playwright-report:/work/playwright-report" \
 		-e PLAYWRIGHT_HTML_OUTPUT_DIR=/work/playwright-report/gallery $(BROWSER) pnpm test:e2e --output=/tmp/results
 
 previews: browser  ## Rebuild the design gallery thumbnails

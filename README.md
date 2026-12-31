@@ -140,19 +140,31 @@ the owner's approval before opening one.
 
 GitHub runs two jobs in parallel on pull requests into `main` and after each merge.
 
-- [checks](.github/workflows/ci.yml) runs `make check check-context build`.
-- [browser](.github/workflows/e2e.yml) runs `make test-e2e` on desktop and phone Chromium.
+- [checks](.github/workflows/ci.yml) builds the tools image, then checks
+  formatting, lint, types, unit tests and Docker exclusions in separate steps.
+- [browser](.github/workflows/e2e.yml) builds the Playwright and production
+  images once each, then runs the gallery and app suites in separate steps.
 
 Keep the branch up to date with `main`, resolve review conversations and
 wait for both jobs to pass before merging.
 
 ## Browser tests
 
-Run `make test-e2e` to build the Chromium image and run Playwright.
-`make test-app` tests the production server in a disposable Compose project.
-`make test-gallery` opens the gallery from disk, takes Chromium offline and tests the
-desktop and phone layouts. To refresh the gallery thumbnails after changing
-a design, run `make previews` and review the images in `designs/previews/`.
+Run `make test-e2e` to build both images and run both suites. For a single
+suite, use `make test-gallery` or `make test-app`. Each builds the images it needs.
+
+To reproduce the individual GitHub Actions steps, run these commands in order.
+
+| Command            | Step                                                           |
+| ------------------ | -------------------------------------------------------------- |
+| `make browser`     | Build Playwright with Chromium                                 |
+| `make build-e2e`   | Build the standalone Next.js production image under a test tag |
+| `make run-gallery` | Test the offline gallery on desktop and phone Chromium         |
+| `make run-app`     | Test the production image in a disposable Compose project      |
+
+The two `run-` commands reuse the local images. Rebuild after changing the
+application or dependencies. To refresh design thumbnails, run `make previews`
+and review the images in `designs/previews/`.
 
 The browser workflow also runs nightly and on demand. Download its Playwright
 report from the workflow run within seven days.

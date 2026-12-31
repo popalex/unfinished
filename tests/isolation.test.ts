@@ -27,3 +27,30 @@ test.each(["ps", "network", "volume", "image"])(
     expect(result.stderr).not.toContain("unexpected mutation");
   },
 );
+
+test("the app suite reuses both builds and cleans up after a failed test", () => {
+  const result = spawnSync(
+    "bash",
+    [
+      "-c",
+      `
+    docker() {
+      case "$1 $2" in
+        'compose --profile') printf '%s' '{"services":{"web":{}}}' ;;
+        'compose up'|'compose down') echo "$*" ;;
+        'run --rm') echo "$*"; return 17 ;;
+      esac
+    }
+    export -f docker
+    ./scripts/test-app.sh browser-test-image
+  `,
+    ],
+    { encoding: "utf8" },
+  );
+  expect(result.status, result.stderr).toBe(17);
+  expect(result.stdout).toMatch(/compose up .*--no-build --pull never web/);
+  expect(result.stdout).toMatch(
+    /run --rm .*--pull never .*browser-test-image pnpm test:e2e/,
+  );
+  expect(result.stdout.trim().endsWith("compose down")).toBe(true);
+});

@@ -1,0 +1,4 @@
+services:
+  web:
+    image: imagegen-harness-e2e-web:local
+    pull_policy: never
