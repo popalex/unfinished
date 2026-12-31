@@ -2,9 +2,10 @@
 
 TOOLS := imagegen-harness-tools:local
 BROWSER := imagegen-harness-browser:local
-RUN := docker run --rm --init --network none --user $(shell id -u):$(shell id -g) \
-	-v "$(CURDIR):/work:ro" -v /work/node_modules
-PNPM := $(RUN) --pull never $(TOOLS) pnpm
+MASK_SETTINGS = $(foreach file,$(wildcard .env .env.database),-v /dev/null:/work/$(file):ro)
+RUN = docker run --rm --init --network none --user $(shell id -u):$(shell id -g) \
+	-v "$(CURDIR):/work:ro" -v /work/node_modules $(MASK_SETTINGS)
+PNPM = $(RUN) --pull never $(TOOLS) pnpm
 
 .PHONY: help tools browser check test test-e2e verify lint typecheck format previews check-context
 
@@ -46,7 +47,7 @@ lint: tools  ## Check formatting and lint
 
 format: tools  ## Apply Prettier to the working tree
 	docker run --rm --network none --user $(shell id -u):$(shell id -g) \
-		-v "$(CURDIR):/work" -v /work/node_modules $(TOOLS) pnpm format
+		-v "$(CURDIR):/work" -v /work/node_modules $(MASK_SETTINGS) $(TOOLS) pnpm format
 
 check-context:  ## Verify Docker excludes secrets and local stores
 	./scripts/check-build-context.sh
@@ -60,7 +61,7 @@ build-e2e build-migrator: export COMPOSE_PROFILES :=
 
 migration: tools  ## Generate SQL after editing the database schema
 	docker run --rm --network none --user $(shell id -u):$(shell id -g) \
-		-v "$(CURDIR):/work" -v /work/node_modules $(TOOLS) pnpm exec drizzle-kit generate
+		-v "$(CURDIR):/work" -v /work/node_modules $(MASK_SETTINGS) $(TOOLS) pnpm exec drizzle-kit generate
 
 prepare-postgres:  ## Get the PostgreSQL image for tests
 	docker compose pull db

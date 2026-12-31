@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ${COMPOSE_PROJECT_NAME:-} != imagegen-e2e-* || ${COMPOSE_FILE:-} != compose.yaml:compose.e2e.yaml || -z ${COMPOSE_ENV_FILES:-} ]]; then
-  echo 'Run make test-integration to create an isolated database.' >&2
-  exit 1
-fi
+./scripts/require-test-stack.sh
 
 browser=$1
 preference() {

@@ -54,3 +54,29 @@ test("the app suite reuses both builds and cleans up after a failed test", () =>
   );
   expect(result.stdout.trim().endsWith("compose down --volumes")).toBe(true);
 });
+
+test.each(["test-app", "test-database"])(
+  "%s rejects direct invocation before calling Docker",
+  (script) => {
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        `
+      docker() { echo "unexpected Docker call" >&2; return 1; }
+      export -f docker
+      ./scripts/$1.sh browser-test-image
+    `,
+        "check",
+        script,
+      ],
+      {
+        env: { ...process.env, COMPOSE_PROJECT_NAME: "development" },
+        encoding: "utf8",
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("isolated project");
+    expect(result.stderr).not.toContain("unexpected Docker call");
+  },
+);

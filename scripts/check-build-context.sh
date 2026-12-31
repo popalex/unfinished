@@ -11,7 +11,7 @@ printf 'FROM scratch\nCOPY . /\n' > "$context/Dockerfile"
 
 excluded=(
   .pnpm-store/v10/index apps/web/.pnpm-store/v11/files/sample
-  .env .env.local apps/web/.env apps/web/.env.production
+  .env .env.database .env.local apps/web/.env apps/web/.env.production
   .npmrc apps/web/.npmrc cert.pem apps/web/private.key
   node_modules/library apps/web/node_modules/library apps/web/.next/server.js
   .git/config .tailscale/state data/image.png uploads/reference.png
