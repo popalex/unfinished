@@ -11,7 +11,7 @@ import {
   type Print,
 } from "../domain/queue";
 import { Messages } from "./messages";
-import { Artwork, Palette, PrintList } from "./prints";
+import { Artwork, Palette, PrintDetail, PrintList } from "./prints";
 import { Theme } from "./theme";
 
 const views = ["Chat", "Lightbox", "Palette"] as const;
@@ -96,12 +96,10 @@ export function Studio() {
       </header>
       <div className="desk">
         {view === "Chat" && (
-          <aside>
-            <h2>Image chat</h2>
-            <p>Conversation</p>
-            <strong>Cabin studies</strong>
-            <p>Images</p>
+          <aside aria-label="Print index">
+            <h2>Print index</h2>
             <PrintList sidebar selected={selected} select={pin} />
+            <PrintDetail selected={selected} />
           </aside>
         )}
         <div className="workspace">
@@ -118,16 +116,10 @@ export function Studio() {
                 </a>
               </div>
               {view === "Chat" ? (
-                <>
-                  <p className="bubble">
-                    Draw four versions of a red cabin in the Alps. Give each a
-                    different season or time of day. Make them feel like vintage
-                    travel prints.
-                  </p>
-                  <p className="reply">
-                    Here are four prints. Pick one to edit.
-                  </p>
-                </>
+                <p className="prompt">
+                  Draw four vintage travel prints of a red cabin in the Alps,
+                  from summer to snowfall.
+                </p>
               ) : (
                 <div className="focus">
                   <Artwork name={selected} />
@@ -144,6 +136,7 @@ export function Studio() {
               />
             )}
           </div>
+          {view === "Chat" && <PrintDetail selected={selected} />}
           <section className="compose" aria-label="Messages">
             <Messages
               queue={queue}
@@ -169,6 +162,35 @@ export function Studio() {
                 input.current?.focus();
               }}
             >
+              {missing && (
+                <p role="alert">
+                  Source canceled. Pick another image for this draft.
+                </p>
+              )}
+              <textarea
+                aria-label="Message"
+                ref={input}
+                rows={1}
+                placeholder={
+                  busy
+                    ? "Add a follow-up while this renders…"
+                    : "What would you change?"
+                }
+                value={draft}
+                aria-invalid={error || missing}
+                onChange={(e) => update(e.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.shiftKey &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+              />
+              {error && <p role="alert">Write a message before sending.</p>}
               <div className="source">
                 <Artwork name={selected} thumbnail />
                 <select
@@ -206,41 +228,12 @@ export function Studio() {
                   ))}
                 </select>
               </div>
-              {missing && (
-                <p role="alert">
-                  Source canceled. Pick another image for this draft.
-                </p>
-              )}
-              <textarea
-                aria-label="Message"
-                ref={input}
-                rows={2}
-                placeholder={
-                  busy
-                    ? "Add a follow-up while this renders…"
-                    : "Try “Bring back the wildflowers and spring light”"
-                }
-                value={draft}
-                aria-invalid={error || missing}
-                onChange={(e) => update(e.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }}
-              />
-              {error && <p role="alert">Write a message before sending.</p>}
               <footer>
                 <span>
                   8s demo ·{" "}
                   {busy
                     ? `${queue.messages.filter((m) => !m.result).length} pending`
-                    : "Sample prints · No GPU"}
+                    : "Sample prints only"}
                 </span>
                 <button type="submit">
                   {busy ? "Queue" : "Send"} <span aria-hidden="true">↑</span>

@@ -70,6 +70,7 @@ a separate edit. You can edit or remove waiting messages. An open edit holds
 its place until you save or discard the change. Canceling a source pauses
 dependent messages until you select a replacement or remove the message.
 
+On desktop, select a print in Chat to see a close-up in the sidebar. On taller phones, the close-up appears below the prints.
 Lightbox enlarges the selected print. Palette adds colors and details to the
 draft. All three views share one queue. Each demo turn takes eight seconds
 and picks an existing cabin print. Reloading clears the conversation, draft
@@ -208,7 +209,8 @@ application or dependencies. To refresh design thumbnails, run `make previews`
 and review the images in `designs/previews/`.
 
 The browser workflow also runs nightly and on demand. Download its Playwright
-report from the workflow run within seven days.
+report from the workflow run within seven days. The app report includes
+screenshots of Chat, Lightbox and Palette in both themes on desktop and phone.
 
 ## Docker build context
 
@@ -226,4 +228,5 @@ tree to the builder.
 The software uses the [Apache License 2.0](LICENSE).
 
 The bundled fonts use the SIL Open Font License 1.1. See the notices in
-[designs/assets](designs/assets) and the [DM Sans notice](public/dm-sans-license.txt).
+[designs/assets](designs/assets) and the notices for [DM Sans](public/dm-sans-license.txt)
+and [Fraunces](public/fraunces-license.txt).

@@ -245,3 +245,64 @@ test("keeps the mark, views and theme control separate at narrow widths", async 
     expect(layout, `Header at ${width}px`).toBe(true);
   }
 });
+
+test("shows the selected detail and keeps the controls clear of the prints", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const detail = page.locator("figure:visible");
+  const source = page.getByLabel("Edit source");
+  const index = page.getByRole("complementary", { name: "Print index" });
+  if (testInfo.project.name === "desktop") {
+    await index.getByRole("button", { name: "Wildflowers" }).click();
+  } else {
+    await page
+      .getByRole("button", { name: "Wildflowers", exact: true })
+      .click();
+  }
+  await expect(detail).toContainText("Wildflowers");
+  await expect(detail.locator("img")).toHaveAttribute(
+    "src",
+    "/samples/cabin-2.webp",
+  );
+  await expect(source).toHaveValue("Wildflowers");
+  await page
+    .locator(".prints")
+    .getByRole("button", { name: "First snow" })
+    .click();
+  for (const mode of ["light", "dark"] as const) {
+    await chooseTheme(page, mode);
+    for (const view of ["Chat", "Lightbox", "Palette"]) {
+      await page.getByRole("button", { name: view, exact: true }).click();
+      await page.mouse.move(0, 0);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all([...document.images].map((image) => image.decode()));
+      });
+      const bottom = await page
+        .locator(".scene")
+        .evaluate((node) => node.getBoundingClientRect().bottom);
+      const top = await page
+        .locator(".compose")
+        .evaluate((node) => node.getBoundingClientRect().top);
+      expect(bottom, view).toBeLessThan(top);
+      await expect(page.getByRole("button", { name: "Send" })).toBeInViewport({
+        ratio: 1,
+      });
+      await testInfo.attach(`${view}-${mode}.jpg`, {
+        body: await page.screenshot({
+          type: "jpeg",
+          quality: 90,
+          fullPage: true,
+          animations: "disabled",
+        }),
+        contentType: "image/jpeg",
+      });
+    }
+  }
+  await page.getByRole("button", { name: "Vermilion" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toHaveValue("Vermilion");
+});

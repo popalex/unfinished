@@ -1,13 +1,18 @@
 @import "tailwindcss" source(none);
 @source "../";
 
+@font-face {
+  font-family: Fraunces;
+  src: url("/fraunces.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --paper: #fff;
   --chip: #df5128;
   --ink: #202728;
-  --soft: #f5f7f8;
-  --wash: #edf0f1;
+  --soft: #f2f4f0;
   --muted: #52615e;
   --accent: #096450;
   --inverse: white;
@@ -21,7 +26,6 @@
   --chip: #ff8662;
   --ink: #f6f5f0;
   --soft: #22262b;
-  --wash: #30353a;
   --muted: #bcc6ca;
   --accent: #ffb661;
   --inverse: #291906;
@@ -120,65 +124,101 @@ footer button {
   min-height: calc(100dvh - 60px);
 }
 aside {
-  width: clamp(210px, 19vw, 275px);
+  width: clamp(235px, 21vw, 320px);
+  flex-shrink: 0;
   background: var(--soft);
   border-right: 1px solid var(--line);
-  padding: 25px 20px;
+  padding: clamp(22px, 3.8vh, 46px) 2.4vw;
 }
-h1,
-aside h2 {
-  letter-spacing: -0.75px;
-  font-size: 23px;
-  font-weight: 740;
+aside h2,
+figcaption {
+  font-size: 14px;
+  font-weight: 700;
 }
-aside p {
-  color: var(--muted);
-  font-size: 13px;
-  margin: 27px 0 10px;
+.library {
+  margin: 14px 0 36px;
 }
-aside strong,
+.workspace > figure {
+  display: none;
+}
 .library button {
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.caption,
+figcaption,
+figure p {
   display: flex;
   align-items: center;
-  width: 100%;
   gap: 12px;
-  padding: 7px;
-  border-radius: 10px;
-  font-size: 14px;
 }
-aside strong {
-  background: var(--wash);
-  padding: 12px;
+.number,
+figure p {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  color: var(--muted);
 }
-.library button[aria-pressed="true"],
+.caption svg,
+figcaption span,
+figure p span {
+  margin-left: auto;
+}
+figcaption span {
+  font-weight: 450;
+  color: var(--muted);
+}
+[aria-pressed="true"] .caption,
 .library button:hover {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 720;
 }
-.library img,
+.detail {
+  margin: 12px 0 8px;
+  overflow: hidden;
+  aspect-ratio: 1;
+}
+.detail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.9);
+}
 .results img,
 .source img {
   width: 46px;
   aspect-ratio: 1.2;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 .workspace {
   flex: 1;
   min-width: 0;
-  padding: 16px 24px;
+  padding: clamp(18px, 3vh, 38px) 4vw 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: clamp(18px, 2.5vh, 32px);
 }
+/* Fit two rows of landscape prints above the composer on laptops. */
 .scene,
 .compose {
-  width: min(100%, 700px);
+  width: min(100%, clamp(524px, calc(135dvh - 480px), 920px));
 }
 .heading,
 footer {
   justify-content: space-between;
   gap: 10px;
+}
+h1,
+.recipe h2 {
+  font:
+    400 clamp(36px, 4.7vh, 54px)/1.1 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -0.048em;
 }
 .heading a,
 .source select {
@@ -186,130 +226,149 @@ footer {
   font-weight: 650;
   font-size: 14px;
 }
-.bubble {
-  width: fit-content;
-  max-width: 85%;
-  margin: 16px 0 15px auto;
-  padding: 13px 19px;
-  background: var(--wash);
-  border-radius: 20px 20px 5px 20px;
+.heading a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.reply {
-  margin-bottom: 13px;
+.prompt {
+  margin: 12px 0 22px;
+  text-wrap: pretty;
+  line-height: 1.55;
 }
 .prints {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-.prints button {
-  position: relative;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 .prints img,
 .focus img {
-  border-radius: 10px;
   width: 100%;
+  border-radius: 2px;
 }
-.prints span {
-  position: absolute;
-  bottom: 5px;
-  left: 5px;
-  width: 23px;
-  line-height: 23px;
+.prints button {
+  text-align: left;
+}
+.prints .caption {
   font-size: 13px;
-  font-weight: 650;
-  border-radius: 6px;
-  background: #0009;
-  color: white;
+  margin-top: 8px;
+  line-height: 18px;
+  gap: 8px;
+}
+.prints button:hover .caption {
+  text-decoration: underline;
 }
 .prints [aria-pressed="true"] img {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 [data-view="Chat"] .prints {
   grid-template-columns: 1fr 1fr;
-  width: min(100%, 570px, 68vh);
-}
-[data-view="Lightbox"] .scene {
-  width: min(100%, 1060px);
-}
-[data-view="Lightbox"] .prints {
-  width: min(100%, 400px);
-  margin: auto;
+  gap: 16px 20px;
 }
 .focus {
-  margin: 12px auto 16px;
+  margin: 16px auto;
 }
 .focus img {
-  max-height: 52vh;
+  max-height: 43dvh;
   object-fit: contain;
 }
+[data-view="Lightbox"] .scene {
+  width: min(100%, clamp(640px, calc(150dvh - 312px), 1290px));
+  margin-block: auto;
+}
+[data-view="Lightbox"] .art {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(118px, 16vh, 160px);
+  gap: 20px;
+}
+[data-view="Lightbox"] .heading {
+  grid-column: 1/-1;
+}
 [data-view="Lightbox"] .focus {
+  margin: 0;
+  align-content: center;
   background: var(--soft);
-  border-radius: 12px;
+}
+[data-view="Lightbox"] .focus img {
+  max-height: none;
+}
+[data-view="Lightbox"] .prints {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
 }
 [data-view="Palette"] .desk {
   background: var(--palette);
 }
 [data-view="Palette"] .scene {
-  width: min(100%, 1090px);
+  width: min(100%, 1160px);
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
   gap: 5%;
   align-items: center;
   margin: auto;
 }
 .recipe h2 {
-  font:
-    bold 42px/1.15 Georgia,
-    serif;
-  letter-spacing: -1.6px;
   margin-bottom: 12px;
 }
 .colors {
-  display: flex;
-  margin: 18px 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 24px 0;
 }
 .colors button {
-  flex: 1;
-  height: 41px;
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  text-align: left;
 }
-.colors button:first-child {
-  border-radius: 10px 0 0 10px;
+.colors button span {
+  height: 72px;
 }
-.colors button:last-child {
-  border-radius: 0 10px 10px 0;
+.colors button:hover,
+.colors button:focus-visible {
+  text-decoration: underline;
+  z-index: 1;
 }
 .details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
 }
 .details button {
-  font-weight: 550;
-  font-size: 14px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  padding: 8px 12px;
-  border-radius: 24px;
+  font-size: 15px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  text-align: left;
+  padding: 12px 0;
+}
+.details button:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 .compose {
+  margin-top: auto;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  background: var(--paper);
+  box-shadow: 0 3px 12px #1124180a;
+}
+.compose:has(.jobs) {
   position: sticky;
   bottom: 8px;
-  margin-top: auto;
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  box-shadow: 0 6px 26px #16252510;
 }
 .compose:focus-within {
   border-color: var(--accent);
+  outline: 1px solid var(--accent);
 }
 form {
-  padding: 14px 16px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
 }
 .source {
   gap: 7px;
+  min-width: 0;
 }
 .source img {
   width: 33px;
@@ -324,8 +383,19 @@ textarea {
   resize: vertical;
   min-height: 44px;
   max-height: 18dvh;
-  margin: 9px 0;
+  margin: 0;
   font: inherit;
+}
+form textarea {
+  grid-column: 1/-1;
+  field-sizing: content;
+  min-height: 32px;
+  resize: none;
+  font-size: 16px;
+  padding: 2px;
+}
+form [role="alert"] {
+  grid-column: 1/-1;
 }
 form textarea:focus {
   outline: none;
@@ -342,7 +412,7 @@ footer button {
   display: flex;
   gap: 7px;
   align-items: center;
-  padding: 11px 16px;
+  padding: 10px 18px;
 }
 footer button span {
   font-size: 19px;
@@ -407,21 +477,29 @@ footer button span {
 .results strong {
   margin-left: auto;
 }
+@media (min-width: 720px) and (max-width: 1080px) {
+  [data-view="Palette"] .prints .caption {
+    display: none;
+  }
+}
 @media (max-width: 850px) {
   aside {
     display: none;
   }
-  [data-view="Palette"] .scene {
-    display: block;
-  }
+
   .recipe {
     margin-top: 22px;
   }
   .recipe h2 {
-    font-size: 31px;
+    font-size: 30px;
   }
   .colors {
     margin: 10px 0;
+  }
+}
+@media (max-width: 719px) {
+  [data-view="Palette"] .scene {
+    display: block;
   }
 }
 @media (max-width: 600px) {
@@ -444,40 +522,102 @@ footer button span {
   .theme {
     margin-right: -6px;
   }
-  .workspace {
-    padding: 14px;
-    gap: 16px;
-  }
+
   h1 {
-    font-size: 20px;
+    font-size: clamp(25px, 7vw, 34px);
   }
   .heading a {
-    font-size: 13px;
+    font-size: 12px;
   }
-  .bubble {
-    max-width: 94%;
-    padding: 12px 15px;
+  .prompt {
+    margin: 12px 0 18px;
+    font-size: 14px;
   }
   .prints {
     gap: 8px;
   }
-  .prints span {
+  [data-view="Chat"] .prints {
+    gap: 14px 12px;
+  }
+  .prints .caption {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .prints .number {
     font-size: 11px;
-    width: 19px;
-    line-height: 19px;
+  }
+  [data-view="Palette"] .prints .caption {
+    display: none;
+  }
+  .workspace {
+    padding: 20px 16px 14px;
+    gap: 16px;
+  }
+  [data-view="Lightbox"] .prints .caption {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+  }
+  [data-view="Lightbox"] .prints .caption :is(.number, svg) {
+    display: none;
+  }
+  .desk {
+    min-height: calc(100dvh - 56px);
+  }
+  [data-view="Lightbox"] .art {
+    display: block;
+  }
+  [data-view="Lightbox"] .scene {
+    margin-block: auto;
+  }
+  [data-view="Lightbox"] .focus {
+    margin: 20px -16px;
+  }
+  [data-view="Lightbox"] .prints {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  [data-view="Palette"] .focus {
+    margin: 12px auto;
+  }
+  [data-view="Palette"] .recipe {
+    margin-top: 16px;
+  }
+  .recipe h2 {
+    font-size: 24px;
+    margin-bottom: 4px;
+  }
+  .recipe p {
+    font-size: 13px;
   }
   form {
-    padding: 12px;
+    padding: 10px;
   }
-  textarea,
   .source select {
     font-size: 16px;
+    max-width: calc(100% - 38px);
   }
   footer {
     font-size: 12px;
+    display: contents;
   }
   footer button {
-    padding: 11px;
+    padding: 10px 12px;
+    justify-self: end;
+  }
+  footer > span {
+    grid-column: 1/-1;
+    order: 1;
+    text-align: left;
+  }
+  .colors button {
+    font-size: 11px;
+  }
+  .colors button span {
+    height: 40px;
+  }
+  .details button {
+    font-size: 14px;
+    padding: 9px 0;
   }
   .row {
     font-size: 13px;
@@ -487,8 +627,25 @@ footer button span {
     padding: 4px 12px;
   }
 }
+@media (max-width: 500px) and (min-height: 770px) {
+  .workspace > figure {
+    display: block;
+    width: 100%;
+    margin-block: auto;
+  }
+  .detail {
+    height: clamp(76px, calc(85dvh - 110vw - 180px), 130px);
+    aspect-ratio: auto;
+  }
+  .detail img {
+    transform: scale(1.6);
+  }
+  .workspace:has(.jobs, .results) > figure {
+    display: none;
+  }
+}
 @media (max-height: 650px) {
-  .compose {
+  .compose:has(.jobs) {
     position: static;
   }
 }
@@ -508,7 +665,18 @@ footer button span {
   text-decoration: underline;
 }
 
+@media (max-width: 350px) {
+  [data-view="Lightbox"] .prints .caption {
+    font-size: 11px;
+  }
+}
 @media (max-width: 369px) {
+  .source img {
+    display: none;
+  }
+  .source select {
+    max-width: 100%;
+  }
   .brand span {
     position: absolute;
     width: 1px;

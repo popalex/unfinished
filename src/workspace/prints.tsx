@@ -1,6 +1,9 @@
 import Image from "next/image";
 import { prints, type Print } from "../domain/queue";
 
+const width = 1536;
+const height = 1024;
+
 export function Artwork({
   name,
   thumbnail = false,
@@ -12,12 +15,28 @@ export function Artwork({
   return (
     <Image
       src={`/samples/cabin-${number}.webp`}
-      width={1536}
-      height={1024}
+      width={width}
+      height={height}
       unoptimized
       loading="eager"
       alt={thumbnail ? "" : `Mountain cabin, print ${number}. ${name}`}
     />
+  );
+}
+
+export function PrintDetail({ selected }: { selected: Print }) {
+  return (
+    <figure>
+      <figcaption>
+        Detail <span>{selected}</span>
+      </figcaption>
+      <div className="detail">
+        <Artwork name={selected} thumbnail />
+      </div>
+      <p>
+        {width} × {height} <span>WebP</span>
+      </p>
+    </figure>
   );
 }
 
@@ -37,8 +56,26 @@ export function PrintList({
           aria-label={name}
           aria-pressed={selected === name}
         >
-          <Artwork name={name} thumbnail={sidebar} />
-          <span>{sidebar ? name : index + 1}</span>
+          {!sidebar && <Artwork name={name} />}
+          <span className="caption">
+            <span className="number">{String(index + 1).padStart(2, "0")}</span>
+            {name}
+            {selected === name && (
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="m2 8 4 4 8-8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+              </svg>
+            )}
+          </span>
         </button>
       ))}
     </div>
@@ -57,16 +94,13 @@ export function Palette({ add }: { add: (text: string) => void }) {
   return (
     <section className="recipe">
       <h2>Mix a scene</h2>
-      <p>Pick a color or detail to add to your prompt.</p>
+      <p>Pick a color or detail to add to your message.</p>
       <div className="colors">
         {colors.map(([name, color]) => (
-          <button
-            key={name}
-            title={name}
-            aria-label={name}
-            style={{ background: color }}
-            onClick={() => add(name)}
-          />
+          <button key={name} onClick={() => add(name)}>
+            <span style={{ background: color }} />
+            {name}
+          </button>
         ))}
       </div>
       <div className="details">
