@@ -1,0 +1,9 @@
+services:
+  web:
+    build:
+      target: development
+    environment:
+      DEV_HOST: ${DEV_HOST:-}
+    volumes:
+      - ./src:/work/src:ro
+      - ./public:/work/public:ro

@@ -2,12 +2,17 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "**/*.e2e.ts",
+  testMatch: process.env.APP_URL ? "**/app.e2e.ts" : "**/*.e2e.ts",
+  testIgnore: process.env.APP_URL ? [] : ["**/app.e2e.ts"],
   fullyParallel: true,
   forbidOnly: true,
   workers: process.env.CI ? 2 : 4,
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: {
+    baseURL: process.env.APP_URL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
   projects: [
     {
       name: "desktop",

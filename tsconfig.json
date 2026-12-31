@@ -1,21 +1,35 @@
 {
   "compilerOptions": {
     "target": "ES2024",
-    "module": "NodeNext",
+    "module": "esnext",
     "resolveJsonModule": true,
-    "types": ["node"],
+    "types": ["node", "react", "react-dom"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "jsx": "react-jsx",
+    "isolatedModules": true,
+    "allowJs": true,
+    "incremental": false,
+    "esModuleInterop": true,
+    "plugins": [{ "name": "next" }]
   },
   "include": [
     "scripts/**/*.ts",
     "tests/**/*.ts",
     "e2e/**/*.ts",
-    "playwright.config.ts"
-  ]
+    "playwright.config.ts",
+    "src/**/*.tsx",
+    "src/**/*.ts",
+    "next-env.d.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
 }

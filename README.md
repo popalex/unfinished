@@ -10,7 +10,29 @@ over Docker networks. The planned production deployment will run Cloudflare
 Tunnel in its own Docker container. No service needs a host port, even on
 localhost, or an inbound firewall rule.
 
-## Try the workspace
+## Start Next.js
+
+Install GNU Make, Docker with Compose and Buildx, and jq. Run the following
+commands from the repository root. Docker supplies Node 26 and pnpm.
+
+| Command                       | Result                                              |
+| ----------------------------- | --------------------------------------------------- |
+| `make dev`                    | Start Next.js with hot reload in the foreground     |
+| `make up-dev`                 | Start the same development server in the background |
+| `make up`                     | Build and start the standalone production server    |
+| `make status` and `make logs` | Check health or follow the web logs                 |
+| `make down`                   | Stop the stack and keep named volumes               |
+
+Both modes share a Compose project. Run one at a time. Development watches
+`src/` and `public/`. Restart after changing dependencies or configuration.
+A client on the project's web network can open `http://web:3000`.
+Check the server from the host with `docker compose exec web node -e
+"fetch('http://127.0.0.1:3000/api/health/live').then(r=>r.text()).then(console.log)"`.
+
+The app displays sample prints. It has no database or GPU connection yet.
+The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
+
+## Try the offline workspace
 
 Open [designs/index.html](designs/index.html) in a browser. Chat opens first.
 Use the top bar to switch to Lightbox for a larger preview or Palette to add
@@ -24,9 +46,6 @@ Your browser remembers the choice if it allows storage for local files.
 Open **All designs** to browse the original ten studies. The demo uses four
 sample prints. Reloading resets the draft and selection. Copy the whole
 `designs/` folder to use it offline on another machine.
-
-The Next.js app and GPU worker are still in design. The
-[Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
 
 ## A typical conversation
 
@@ -65,8 +84,7 @@ The first release leaves out model comparisons, manual masks and public sign-up.
 
 ## Development checks
 
-Run `make` for the command list. Install GNU Make and Docker with Compose,
-Buildx and jq. The Make targets build disposable Node 26 tools and use the
+Run `make` for the command list. The Make targets build disposable Node 26 tools and use the
 locked pnpm dependencies. Leave the host Node installation and default alone.
 
 | Command                          | What it runs                                          |
@@ -82,7 +100,8 @@ and pushes to `main`. CI installs dependencies from the committed lockfile.
 ## Browser tests
 
 Run `make test-e2e` to build the Chromium image and run Playwright.
-Playwright opens the gallery from disk, takes Chromium offline and tests the
+`make test-app` tests the production server in a disposable Compose project.
+`make test-gallery` opens the gallery from disk, takes Chromium offline and tests the
 desktop and phone layouts. To refresh the gallery thumbnails after changing
 a design, run `make previews` and review the images in `designs/previews/`.
 

@@ -1,7 +1,8 @@
+ARG NODE_IMAGE=node:26.15.1-bookworm-slim
 FROM docker:29.10.2-cli AS docker
-FROM node:26.15.1-bookworm-slim AS dependencies
+FROM ${NODE_IMAGE} AS dependencies
 WORKDIR /work
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install -g "$(node -p "require('./package.json').packageManager")" && pnpm install --frozen-lockfile
 ENV HOME=/tmp NEXT_TELEMETRY_DISABLED=1 pnpm_config_verify_deps_before_run=false
 
@@ -16,3 +17,25 @@ FROM dependencies AS browser
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN pnpm exec playwright install --with-deps --only-shell chromium
 USER node
+
+FROM dependencies AS source
+COPY next.config.mjs postcss.config.mjs tsconfig.json ./
+COPY src ./src
+COPY public ./public
+
+FROM source AS development
+RUN chown node:node /work tsconfig.json
+USER node
+CMD ["pnpm", "dev"]
+
+FROM source AS build
+RUN pnpm build
+
+FROM ${NODE_IMAGE} AS production
+WORKDIR /work
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
+COPY --from=build --chown=node:node /work/.next/standalone ./
+COPY --from=build --chown=node:node /work/.next/static ./.next/static
+COPY --from=build --chown=node:node /work/public ./public
+USER node
+CMD ["node", "server.js"]

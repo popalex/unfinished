@@ -1,0 +1,7 @@
+@import "tailwindcss" source(none);
+@source "../";
+
+body {
+  font-family: "DM Sans Variable", sans-serif;
+  color: #172f29;
+}
