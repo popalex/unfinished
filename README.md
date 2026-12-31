@@ -34,10 +34,16 @@ The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
 
 ## Local database
 
-The first startup creates `.env.database` with random database passwords and
-owner-only permissions. Keep it with the PostgreSQL volume and out of Git.
-The startup script also reads your existing `.env`. If you restore a database
-backup, restore the matching credentials before starting the stack.
+On first startup, [the setup script](scripts/database-env.sh) draws 32 bytes
+from `/dev/urandom` for each password. It writes the administrator password
+(`POSTGRES_PASSWORD`) and web password (`APP_DB_PASSWORD`) as hex strings in
+`.env.database` at the project root. This plaintext file has mode `600`.
+Make uses these passwords on every startup, even if your shell or `.env`
+defines the same variables.
+
+Back up the file securely with the database and restore both together.
+Keep it out of Git. Anyone with Docker access can inspect runtime credentials,
+so avoid sharing container settings or full Compose output.
 
 PostgreSQL 19 runs on a private Docker network. Once it is healthy, a
 one-shot migration container applies the SQL in [drizzle](drizzle), creates
