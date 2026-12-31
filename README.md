@@ -57,20 +57,24 @@ The app has no login yet. Restrict access to your own devices in the
 Tailscale admin console before connecting the proxy. Enable HTTPS certificates
 for the tailnet. Leave Funnel off.
 
-1. Set `COMPOSE_PROFILES=tailscale` in your local `.env`. See [.env.example](.env.example).
-2. Run `make setup-tailscale`. Open the private sign-in link in the terminal if
-   prompted. Keep that link out of shared logs. Check the device name and
-   access policy in the admin console.
-3. For development, set `DEV_HOST` in `.env` to the exact device DNS name
-   without a scheme or port. Run `make dev` for hot reload or `make up` for
-   the production server.
-4. Run `make status`. Once both services are healthy, open the device's HTTPS
-   address, typically `https://imagegen.<tailnet>.ts.net`. Check that an
-   unauthorized device cannot connect.
+For development, set `DEV_HOST=image-dev.example.ts.net` in your local
+`.env`. Replace `example` with your tailnet name. Use the full DNS name
+without a scheme or port. Run `make dev` or `make up-dev`. Either command
+starts the Tailscale container first, waits up to five minutes for Serve,
+then starts Next.js. The proxy uses `image-dev` as its device name. Next.js
+uses the full hostname for hot reload.
 
-Run `make down-tailscale` to stop access immediately. Remove the profile from
-`.env` to keep it off on the next start. The proxy keeps its identity in a
-project volume. All setup uses the [Tailscale container](docs/architecture.md#private-access).
+Run `make setup-tailscale` to configure the proxy on its own. If prompted,
+open the private sign-in link in the terminal. Keep the link out of shared
+logs. Check the actual DNS name and access policy in the admin console.
+A name conflict or manual override can change the address. Run `make status`
+and check that only your authorized devices can open the HTTPS address.
+
+Production access with `make up` requires `COMPOSE_PROFILES=tailscale`.
+Set `TS_HOSTNAME` to choose its device name. The default is `imagegen`.
+Both modes reuse the same identity volume. Run `make down-tailscale` to stop
+access immediately. Remove the profile and `DEV_HOST` to keep it off on the
+next start. See [.env.example](.env.example).
 
 ## Try the offline workspace
 

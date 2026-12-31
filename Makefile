@@ -84,11 +84,11 @@ dev up-dev: export COMPOSE_FILE := compose.yaml:compose.dev.yaml
 check-ports:  ## Reject published ports and host networking
 	./scripts/check-ports.sh
 
-dev: prepare-stack  ## Start the Next.js dev server with hot reload
-	docker compose up --build --attach web
+dev: prepare-dev  ## Start the Next.js dev server with hot reload
+	docker compose up --build --attach web web
 
-up-dev: prepare-stack  ## Start development in the background
-	docker compose up --build --wait --wait-timeout 120
+up-dev: prepare-dev  ## Start development in the background
+	docker compose up --build --wait --wait-timeout 120 web
 
 up: prepare-stack  ## Build and start the production server
 	docker compose up --build --wait --wait-timeout 120
@@ -107,7 +107,10 @@ status:  ## Show running services and health
 logs:  ## Follow the Next.js logs
 	docker compose logs -f web
 
-.PHONY: setup-tailscale down-tailscale prepare-stack
+.PHONY: setup-tailscale down-tailscale prepare-stack prepare-dev
+
+prepare-dev: check-ports
+	./scripts/setup-tailscale.sh --dev
 
 prepare-stack: check-ports
 	@services=$$(docker compose config --services) || exit 1; \

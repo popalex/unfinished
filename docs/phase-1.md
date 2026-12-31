@@ -211,7 +211,7 @@ Branch `feat/tailscale-access`
   `tailscale` profile. Use the container's built-in startup process. Keep the
   host's installation and the Phonies container untouched. Setup, operation
   and tests must work without running Tailscale CLI commands anywhere.
-- Set `TS_HOSTNAME=imagegen`, `TS_AUTH_ONCE=true` and
+- Set `TS_HOSTNAME` from the device label, `TS_AUTH_ONCE=true` and
   `TS_STATE_DIR=/var/lib/tailscale`. Mount a project-specific named volume
   there. Supply first-login credentials only to the access service at
   runtime. Use the Tailscale admin console to confirm the node and restrict

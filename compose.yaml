@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
     networks: [web]
     environment:
-      TS_HOSTNAME: imagegen
+      TS_HOSTNAME: ${TS_HOSTNAME:-imagegen}
       TS_STATE_DIR: /var/lib/tailscale
       TS_AUTH_ONCE: "true"
       TS_BOOT_TIMEOUT: 30m
