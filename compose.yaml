@@ -1,9 +1,55 @@
 services:
+  db:
+    image: postgres:19.0-alpine
+    restart: unless-stopped
+    networks: [backend]
+    environment:
+      POSTGRES_DB: unfinished
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "postgres",
+          "-d",
+          "unfinished",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-}@db:5432/unfinished
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+
   web:
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://unfinished_web:${APP_DB_PASSWORD:-}@db:5432/unfinished
     build:
       context: .
       target: production
-    networks: [web]
+    networks: [web, backend]
     init: true
     restart: unless-stopped
     healthcheck:
@@ -45,7 +91,10 @@ services:
       retries: 3
 
 volumes:
+  postgres:
   tailscale-state:
 
 networks:
+  backend:
+    internal: true
   web:

@@ -25,6 +25,7 @@
     "tests/**/*.ts",
     "e2e/**/*.ts",
     "playwright.config.ts",
+    "drizzle.config.ts",
     "src/**/*.tsx",
     "src/**/*.ts",
     "next-env.d.ts",

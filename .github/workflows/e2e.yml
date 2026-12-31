@@ -26,8 +26,14 @@ jobs:
           persist-credentials: false
       - name: Build the Playwright image
         run: make browser
+      - name: Pull PostgreSQL
+        run: make prepare-postgres
+      - name: Build the migration image
+        run: make build-migrator
       - name: Build the Next.js production image
         run: make build-e2e
+      - name: Test database migration and recovery
+        run: make run-integration
       - name: Test the offline gallery
         run: make run-gallery
       - name: Test the production app

@@ -53,20 +53,33 @@ check-context:  ## Verify Docker excludes secrets and local stores
 
 .PHONY: build-e2e test-app test-gallery run-app run-gallery
 
-build-e2e: export COMPOSE_FILE := compose.yaml:compose.e2e.yaml
-build-e2e: export COMPOSE_DISABLE_ENV_FILE := 1
-build-e2e: export COMPOSE_PROFILES :=
+build-e2e build-migrator: export COMPOSE_FILE := compose.yaml:compose.e2e.yaml
+build-e2e build-migrator: export COMPOSE_DISABLE_ENV_FILE := 1
+build-e2e build-migrator: export COMPOSE_PROFILES :=
+.PHONY: build-migrator prepare-postgres migration
+
+migration: tools  ## Generate SQL after editing the database schema
+	docker run --rm --network none --user $(shell id -u):$(shell id -g) \
+		-v "$(CURDIR):/work" -v /work/node_modules $(TOOLS) pnpm exec drizzle-kit generate
+
+prepare-postgres:  ## Get the PostgreSQL image for tests
+	docker compose pull db
+
+build-migrator:  ## Build the one-shot database migrator for tests
+	./scripts/check-ports.sh
+	docker compose build migrate
+
 build-e2e:  ## Build the production image for browser tests
 	./scripts/check-ports.sh
 	docker compose build web
 
-test-e2e: browser build-e2e test-gallery test-app  ## Run all desktop and phone browser tests
+test-e2e: browser prepare-postgres build-migrator build-e2e test-gallery test-app  ## Run all desktop and phone browser tests
 
-test-app: browser build-e2e  ## Test the standalone server on a disposable network
+test-app: browser prepare-postgres build-migrator build-e2e  ## Test the standalone server on a disposable network
 test-gallery: browser  ## Test the offline design studies
 
 test-app run-app: | node_modules playwright-report
-	./scripts/test-app.sh $(BROWSER)
+	./scripts/with-test-stack.sh ./scripts/test-app.sh $(BROWSER)
 
 test-gallery run-gallery: | node_modules playwright-report
 	$(RUN) --pull never -v "$(CURDIR)/playwright-report:/work/playwright-report" \
@@ -75,7 +88,12 @@ test-gallery run-gallery: | node_modules playwright-report
 previews: browser  ## Rebuild the design gallery thumbnails
 	$(RUN) -v "$(CURDIR)/designs/previews:/work/designs/previews" $(BROWSER) pnpm designs:previews
 
-verify: check check-context test-e2e  ## Run all checks and browser tests
+.PHONY: test-integration run-integration
+test-integration: prepare-postgres build-migrator build-e2e  ## Test migrations and restart with disposable PostgreSQL
+test-integration run-integration:
+	./scripts/with-test-stack.sh ./scripts/test-database.sh
+
+verify: check check-context test-e2e test-integration  ## Run all checks and browser tests
 
 .PHONY: dev up-dev up build check-ports down status logs ps
 export COMPOSE_FILE := compose.yaml
@@ -85,13 +103,13 @@ check-ports:  ## Reject published ports and host networking
 	./scripts/check-ports.sh
 
 dev: prepare-dev  ## Start the Next.js dev server with hot reload
-	docker compose up --build --attach web web
+	./scripts/start-stack.sh --build --attach web web
 
 up-dev: prepare-dev  ## Start development in the background
-	docker compose up --build --wait --wait-timeout 120 web
+	./scripts/start-stack.sh --build --wait --wait-timeout 120 web
 
 up: prepare-stack  ## Build and start the production server
-	docker compose up --build --wait --wait-timeout 120
+	./scripts/start-stack.sh --build --wait --wait-timeout 120
 
 build: check-ports  ## Build the standalone production image
 	docker compose build web

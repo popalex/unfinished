@@ -2,3 +2,6 @@ services:
   web:
     image: imagegen-harness-e2e-web:local
     pull_policy: never
+  migrate:
+    image: imagegen-harness-e2e-migrate:local
+    pull_policy: never

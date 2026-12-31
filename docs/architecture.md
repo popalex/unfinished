@@ -16,8 +16,8 @@ with Ollama offline and zero Runpod workers running.
 | Image inference  | Runpod Serverless queue endpoints, Python handler and private ComfyUI workflows |
 | Deployment       | pnpm, Docker Compose on the web host and a versioned worker image in GHCR       |
 
-Today the web container runs alone or with Tailscale. Phase 1 adds PostgreSQL,
-bringing the personal setup to three running containers. The job worker and
+Next.js and PostgreSQL stay running. The migration container exits after
+startup. Tailscale brings the personal setup to three running containers. The job worker and
 local Ollama bring it to five. A remote chat provider brings it back to four.
 Docker-only access removes one. Cloudflare Tunnel would replace Tailscale in
 production. Migration and browser containers exit after their tasks. Runpod

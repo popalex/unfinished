@@ -17,7 +17,7 @@ test.each(["ps", "network", "volume", "image"])(
       esac
     }
     export -f docker
-    ./scripts/test-app.sh unused
+    ./scripts/with-test-stack.sh ./scripts/test-app.sh unused
   `,
       ],
       { env: { ...process.env, RESOURCE: resource }, encoding: "utf8" },
@@ -42,7 +42,7 @@ test("the app suite reuses both builds and cleans up after a failed test", () =>
       esac
     }
     export -f docker
-    ./scripts/test-app.sh browser-test-image
+    ./scripts/with-test-stack.sh ./scripts/test-app.sh browser-test-image
   `,
     ],
     { encoding: "utf8" },
@@ -52,5 +52,5 @@ test("the app suite reuses both builds and cleans up after a failed test", () =>
   expect(result.stdout).toMatch(
     /run --rm .*--pull never .*browser-test-image pnpm test:e2e/,
   );
-  expect(result.stdout.trim().endsWith("compose down")).toBe(true);
+  expect(result.stdout.trim().endsWith("compose down --volumes")).toBe(true);
 });
