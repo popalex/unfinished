@@ -5,6 +5,9 @@ test("compares the four marks offline in both themes", async ({ page }) => {
   await page.goto(
     new URL("../designs/identity/index.html", import.meta.url).href,
   );
+  for (const name of ["Light mode", "Dark mode"]) {
+    await expect(page.getByRole("group", { name })).toBeVisible();
+  }
   const options = page.getByRole("button");
   await expect(options).toHaveCount(4);
   for (const option of await options.all()) {
