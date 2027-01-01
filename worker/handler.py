@@ -1,5 +1,7 @@
 import os
 from collections.abc import Callable
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from guard import Guard
@@ -9,16 +11,25 @@ type Job = dict[str, Any]
 type Handler = Callable[[Job], Job]
 
 
-def protect(guard: Guard, render: Handler) -> Handler:
+def protect(guard: Guard, render: Handler, root: Path) -> Handler:
+    inputs = root / "input"
+    outputs = root / "output"
+    inputs.mkdir(exist_ok=True)
+    outputs.mkdir(exist_ok=True)
+
     def handle(job: Job) -> Job:
         data = guard.verify(job.get("input"))
         if data is None:
             return {"error": "Unauthorized job"}
-        try:
-            request = workflow(data)
-        except ValueError:
-            return {"error": "Invalid trial request"}
-        return render({"id": job["id"], "input": request})
+        with (
+            TemporaryDirectory(dir=inputs) as source,
+            TemporaryDirectory(dir=outputs) as target,
+        ):
+            try:
+                request = workflow(data, Path(source), Path(target))
+            except ValueError:
+                return {"error": "Invalid trial request"}
+            return render({"id": job["id"], "input": request})
 
     return handle
 
@@ -28,4 +39,6 @@ if __name__ == "__main__":
     import comfy_worker  # type: ignore[import-not-found]
     import runpod  # type: ignore[import-not-found]
 
-    runpod.serverless.start({"handler": protect(guard, comfy_worker.handler)})
+    runpod.serverless.start(
+        {"handler": protect(guard, comfy_worker.handler, Path("/comfyui"))}
+    )

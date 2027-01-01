@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import hmac
 import io
@@ -6,6 +7,7 @@ import secrets
 import time
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from PIL import Image
@@ -24,6 +26,7 @@ def image(size: int) -> str:
 
 class GuardTests(unittest.TestCase):
     def setUp(self) -> None:
+        self.root = Path(self.enterContext(TemporaryDirectory()))
         self.key = secrets.token_bytes(32)
         self.guard = Guard(self.key.hex())
 
@@ -55,7 +58,7 @@ class GuardTests(unittest.TestCase):
         self.assertIsNone(self.guard.verify(job))
 
     def test_only_authenticated_input_reaches_comfy(self) -> None:
-        handle = protect(self.guard, lambda job: job)
+        handle = protect(self.guard, lambda job: job, self.root)
         self.assertEqual(
             handle({"input": {"workflow": {}}}), {"error": "Unauthorized job"}
         )
@@ -74,21 +77,22 @@ class GuardTests(unittest.TestCase):
             self.assertIn("/" + graph[index]["inputs"][key], dockerfile)
 
     def test_edit_uses_one_reference_in_both_branches(self) -> None:
-        handle = protect(self.guard, lambda job: job)
+        handle = protect(self.guard, lambda job: job, self.root)
         data = {**sample, "operation": "edit", "reference": image(1024)}
         result = handle({"id": "edit", "input": self.signed(data=data)})["input"]
         graph = result["workflow"]
-        self.assertEqual(
-            result["images"],
-            [{"name": graph["14"]["inputs"]["image"], "image": data["reference"]}],
-        )
+        self.assertNotIn("images", result)
+        self.assertEqual(list((self.root / "input").iterdir()), [])
+        self.assertEqual(list((self.root / "output").iterdir()), [])
         self.assertEqual(graph["10"]["inputs"]["positive"], ["16", 0])
         self.assertEqual(graph["10"]["inputs"]["negative"], ["17", 0])
         for index in ("16", "17"):
             self.assertEqual(graph[index]["inputs"]["latent"], ["15", 0])
 
     def test_signed_overrides_and_invalid_images_never_render(self) -> None:
-        handle = protect(self.guard, lambda job: self.fail("unexpected render"))
+        handle = protect(
+            self.guard, lambda job: self.fail("unexpected render"), self.root
+        )
         overrides: list[dict[str, Any]] = [
             {"workflow": {}},
             {"model": "other"},
@@ -105,3 +109,24 @@ class GuardTests(unittest.TestCase):
         for change in overrides:
             job = {"id": "trial", "input": self.signed(data={**sample, **change})}
             self.assertEqual(handle(job), {"error": "Invalid trial request"})
+
+    def test_partial_files_removed_on_failure_and_cancellation(self) -> None:
+        reference = image(1024)
+        data = {**sample, "operation": "edit", "reference": reference}
+        for error in (RuntimeError, asyncio.CancelledError):
+
+            def interrupted(
+                job: dict[str, Any], error_type: type[BaseException] = error
+            ) -> dict[str, Any]:
+                graph = job["input"]["workflow"]
+                source = self.root / "input" / graph["14"]["inputs"]["image"]
+                self.assertEqual(source.read_bytes(), base64.b64decode(reference))
+                target = self.root / "output" / graph["13"]["inputs"]["filename_prefix"]
+                target.write_bytes(b"partial")
+                raise error_type()
+
+            handle = protect(Guard(self.key.hex()), interrupted, self.root)
+            with self.assertRaises(error):
+                handle({"id": "trial", "input": self.signed(data=data)})
+            for folder in ("input", "output"):
+                self.assertEqual(list((self.root / folder).iterdir()), [])

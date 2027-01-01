@@ -2,13 +2,13 @@
 
 import base64
 import io
-import uuid
+from pathlib import Path
 from typing import Any
 
 from PIL import Image
 
 
-def validate_png(encoded: object) -> str:
+def validate_png(encoded: object) -> bytes:
     if not isinstance(encoded, str) or not 0 < len(encoded) <= 8 * 1024 * 1024:
         raise ValueError
     data = base64.b64decode(encoded, validate=True)
@@ -19,14 +19,14 @@ def validate_png(encoded: object) -> str:
             image.load()
     except (OSError, SyntaxError, Image.DecompressionBombError) as error:
         raise ValueError from error
-    return encoded
+    return data
 
 
 def node(kind: str, **inputs: object) -> dict[str, Any]:
     return {"class_type": kind, "inputs": inputs}
 
 
-def workflow(data: dict[str, Any]) -> dict[str, Any]:
+def workflow(data: dict[str, Any], source: Path, target: Path) -> dict[str, Any]:
     edit = "reference" in data
     keys = {"prompt", "seed", "operation"}
     if edit:
@@ -40,7 +40,6 @@ def workflow(data: dict[str, Any]) -> dict[str, Any]:
     if type(seed) is not int or not 0 <= seed < 2**53:
         raise ValueError
 
-    name = uuid.uuid4().hex
     graph = {
         "1": node(
             "UNETLoader",
@@ -76,12 +75,15 @@ def workflow(data: dict[str, Any]) -> dict[str, Any]:
             latent_image=["6", 0],
         ),
         "12": node("VAEDecode", samples=["11", 0], vae=["3", 0]),
-        "13": node("SaveImage", images=["12", 0], filename_prefix=name),
+        "13": node(
+            "SaveImage", images=["12", 0], filename_prefix=f"{target.name}/result"
+        ),
     }
     if not edit:
         return {"workflow": graph}
     png = validate_png(data["reference"])
-    filename = f"{name}.png"
+    (source / "reference.png").write_bytes(png)
+    filename = f"{source.name}/reference.png"
     graph.update(
         {
             "14": node("LoadImage", image=filename),
@@ -90,4 +92,4 @@ def workflow(data: dict[str, Any]) -> dict[str, Any]:
             "17": node("ReferenceLatent", conditioning=["5", 0], latent=["15", 0]),
         }
     )
-    return {"workflow": graph, "images": [{"name": filename, "image": png}]}
+    return {"workflow": graph}

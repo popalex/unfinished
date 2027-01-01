@@ -22,7 +22,14 @@ It ignores remote filenames and rejects URLs.
 The GPU image build downloads about 12.5 GB of model files in addition to
 the base image. Use a separate Linux amd64 builder with enough free space.
 Review the linked model terms before publishing an image. Keep the image
-and endpoint private. The worker builds the graph and rejects client-supplied nodes, model names and batch sizes. Use only the trial prompts and keep private photos off this worker.
+and endpoint private. The worker builds the graph and rejects client-supplied
+nodes, model names and batch sizes. Use only the trial prompts and keep
+private photos off this worker.
+
+One Serverless GPU container runs the Python handler and ComfyUI together.
+The handler gives each job a temporary input and output directory. It removes
+both when the handler returns or raises an exception. Keep these directories
+on ephemeral storage. A hard shutdown can skip cleanup.
 
 ## Job limits
 
