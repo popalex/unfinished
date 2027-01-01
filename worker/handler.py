@@ -3,6 +3,7 @@ from collections.abc import Callable
 from typing import Any
 
 from guard import Guard
+from klein import workflow
 
 type Job = dict[str, Any]
 type Handler = Callable[[Job], Job]
@@ -13,7 +14,11 @@ def protect(guard: Guard, render: Handler) -> Handler:
         data = guard.verify(job.get("input"))
         if data is None:
             return {"error": "Unauthorized job"}
-        return render({"id": job["id"], "input": data})
+        try:
+            request = workflow(data)
+        except ValueError:
+            return {"error": "Invalid trial request"}
+        return render({"id": job["id"], "input": request})
 
     return handle
 

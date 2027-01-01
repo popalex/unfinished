@@ -7,16 +7,8 @@ import { size } from "./klein.ts";
 
 const request = z.object({
   input: z.object({
-    workflow: z.record(
-      z.string(),
-      z.object({
-        class_type: z.string(),
-        inputs: z.record(z.string(), z.unknown()),
-      }),
-    ),
-    images: z
-      .tuple([z.object({ name: z.string(), image: z.string() })])
-      .optional(),
+    operation: z.enum(["generate", "edit"]),
+    reference: z.string().optional(),
   }),
 });
 
@@ -41,12 +33,12 @@ export function offlineClient() {
       const { input } = request.parse(JSON.parse(envelope.input.payload));
       assert.ok(++submitted <= 2);
       if (submitted === 1) {
-        assert.equal(input.images, undefined);
+        assert.equal(input.operation, "generate");
+        assert.equal(input.reference, undefined);
       } else {
-        const [reference] = input.images ?? [];
-        assert.ok(first && reference);
-        assert.equal(input.workflow["14"]?.inputs.image, reference.name);
-        assert.ok(Buffer.from(reference.image, "base64").equals(first));
+        assert.equal(input.operation, "edit");
+        assert.ok(first && input.reference);
+        assert.ok(Buffer.from(input.reference, "base64").equals(first));
       }
       polls = 0;
       return Response.json({ id: `offline-${submitted}`, status: "IN_QUEUE" });

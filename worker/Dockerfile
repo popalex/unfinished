@@ -13,6 +13,6 @@ ADD --chmod=0644 --checksum=sha256:d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d405
     /comfyui/models/vae/flux2-vae.safetensors
 
 RUN mv /handler.py /comfy_worker.py
-COPY guard.py handler.py /
+COPY guard.py handler.py klein.py /
 COPY start.sh /unfinished/start.sh
 CMD ["/bin/bash", "/unfinished/start.sh"]

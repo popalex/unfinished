@@ -12,7 +12,7 @@ and checks the SHA-256 digest of each weight file. The base image supplies
 the Python handler and ComfyUI. Run `make check-worker` for Docker's static
 checks. It reads image metadata without downloading weights.
 
-[The workflow](../scripts/runpod/klein.ts) uses the distilled
+[The workflow](../worker/klein.py) uses the distilled
 [FLUX.2 Klein 4B graph](https://docs.comfy.org/tutorials/flux/flux-2-klein)
 with four Euler steps, guidance 1 and one 1024 × 1024 output. An edit
 encodes the first PNG as a reference for both conditioning branches.
@@ -22,8 +22,7 @@ It ignores remote filenames and rejects URLs.
 The GPU image build downloads about 12.5 GB of model files in addition to
 the base image. Use a separate Linux amd64 builder with enough free space.
 Review the linked model terms before publishing an image. Keep the image
-and endpoint private. Anyone with both keys can submit a ComfyUI
-workflow. Use only the trial prompts and keep private photos off this worker.
+and endpoint private. The worker builds the graph and rejects client-supplied nodes, model names and batch sizes. Use only the trial prompts and keep private photos off this worker.
 
 ## Job limits
 
