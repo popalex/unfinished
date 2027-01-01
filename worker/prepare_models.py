@@ -1,0 +1,176 @@
+"""Populate a Runpod volume before ComfyUI scans its model directories."""
+
+import hashlib
+import signal
+import sys
+import uuid
+from dataclasses import dataclass
+from http.client import HTTPException, HTTPResponse
+from pathlib import Path
+from types import FrameType
+from typing import cast
+from urllib.request import urlopen
+
+
+@dataclass(frozen=True)
+class Model:
+    path: str
+    url: str
+    size: int
+    sha256: str
+
+
+MODELS = (
+    Model(
+        "diffusion_models/flux-2-klein-4b-fp8.safetensors",
+        "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/5b4408e59397a4a37ccb46afe426d8ed86379441/flux-2-klein-4b-fp8.safetensors",
+        4_070_624_520,
+        "97ed34fe0567e436200f2faee3939b88f2b5d99f8af2a4dc16532c4245c0ccb6",
+    ),
+    Model(
+        "text_encoders/qwen_3_4b.safetensors",
+        "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/text_encoders/qwen_3_4b.safetensors",
+        8_044_982_048,
+        "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a",
+    ),
+    Model(
+        "vae/flux2-vae.safetensors",
+        "https://huggingface.co/Comfy-Org/Flux-2-Dev/resolve/9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7/split_files/vae/flux2-vae.safetensors",
+        336_213_556,
+        "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5",
+    ),
+)
+
+
+VOLUME = Path("/runpod-volume")
+ROOT = Path("/models")
+COMFY = Path("/comfyui/models")
+
+
+class SetupError(Exception):
+    """A startup error safe to print in the worker log."""
+
+
+def expired(signum: int, frame: FrameType | None) -> None:
+    raise SetupError("Model setup exceeded ten minutes")
+
+
+def model_root() -> Path:
+    # mountinfo includes bind mounts that os.path.ismount can miss.
+    mounts = {}
+    for row in Path("/proc/self/mountinfo").read_text().splitlines():
+        fields, filesystem = row.split(" - ", 1)
+        mounts[Path(fields.split()[4])] = filesystem.split()[0]
+    mount = ROOT if ROOT in mounts else VOLUME
+    if mount not in mounts:
+        raise SetupError("Attach persistent storage at /runpod-volume or /models")
+    if mounts[mount] in {"tmpfs", "ramfs", "devtmpfs"}:
+        raise SetupError(
+            f"Replace the in-memory mount at {mount} with persistent storage"
+        )
+    if mount == ROOT:
+        return ROOT
+
+    target = VOLUME / "models"
+    if target.is_symlink():
+        raise SetupError("Expected a directory at /runpod-volume/models")
+    target.mkdir(exist_ok=True)
+    if ROOT.is_symlink() and ROOT.readlink() == target:
+        return ROOT
+    if ROOT.is_symlink() or ROOT.exists():
+        try:
+            ROOT.rmdir()
+        except OSError as error:
+            raise SetupError(
+                "A conflicting file, link or nonempty directory blocks /models"
+            ) from error
+    ROOT.symlink_to(target, target_is_directory=True)
+    return ROOT
+
+
+def verified(path: Path, model: Model) -> bool:
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != model.size:
+            return False
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest() == model.sha256
+    except FileNotFoundError:
+        # Another worker may have removed a failed download.
+        return False
+
+
+def download(model: Model, path: Path) -> None:
+    written = 0
+    progress = 0
+    print(f"Downloading {model.path} ({model.size:,} bytes)", flush=True)
+    with cast(HTTPResponse, urlopen(model.url, timeout=30)) as response:
+        if response.status != 200:
+            raise SetupError("Unexpected HTTP status")
+        file = path.open("xb")
+        try:
+            with file:
+                while chunk := response.read(4 * 1024 * 1024):
+                    written += len(chunk)
+                    if written > model.size:
+                        raise SetupError("Model exceeds expected size")
+                    file.write(chunk)
+                    percent = written * 100 // model.size
+                    if percent >= progress + 10:
+                        print(f"{model.path} {percent}%", flush=True)
+                        progress = percent
+            if written != model.size or not verified(path, model):
+                raise SetupError("Model size or checksum mismatch")
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+
+
+def prepare(model: Model, root: Path, comfy: Path) -> None:
+    cache = root / "unfinished" / model.sha256
+    if cache.parent.is_symlink() or cache.is_symlink():
+        raise SetupError("Unexpected link in the model cache")
+    cache.mkdir(parents=True, exist_ok=True)
+    destination = comfy / model.path
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    print(f"Checking {model.path}", flush=True)
+    for candidate in cache.iterdir():
+        if verified(candidate, model):
+            source = candidate
+            break
+    else:
+        # Global volumes lack file locks and atomic rename. Each worker writes
+        # a unique file so a cold start cannot overwrite another worker's model.
+        source = cache / f"{uuid.uuid4().hex}-{destination.name}"
+        download(model, source)
+
+    if destination.is_symlink():
+        destination.unlink()
+    destination.symlink_to(source)
+    print(f"Ready {model.path}", flush=True)
+
+
+def main() -> int:
+    previous = signal.signal(signal.SIGALRM, expired)
+    signal.alarm(600)
+    try:
+        root = model_root()
+        for model in MODELS:
+            prepare(model, root, COMFY)
+        return 0
+    except SetupError as error:
+        print(f"Model setup failed. {error}", file=sys.stderr)
+    except (OSError, HTTPException, ValueError) as error:
+        # Redirect URLs can contain signed download credentials.
+        print(
+            f"Model setup failed ({type(error).__name__}). Check the volume and model source.",
+            file=sys.stderr,
+        )
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

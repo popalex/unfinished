@@ -165,7 +165,7 @@ WORKER = docker run --rm --network none --pull never -v "$(CURDIR)/worker:/work:
 worker-tools:  ## Build CPU-only Python checks
 	docker build -t $(WORKER_CHECKS) -f worker/checks.Dockerfile worker
 
-test-worker: tools worker-tools  ## Test worker authentication without a GPU
+test-worker: tools worker-tools  ## Test worker startup and authentication without a GPU
 	$(MAKE) run-worker-lint run-worker-types run-worker-tests run-worker-signature
 
 run-worker-lint:

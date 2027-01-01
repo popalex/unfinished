@@ -8,9 +8,9 @@ all user files out of this experiment.
 
 [The worker Dockerfile](../worker/Dockerfile) pins the published
 [Runpod ComfyUI worker](https://github.com/runpod-workers/worker-comfyui/tree/5.10.0)
-and checks the SHA-256 digest of each weight file. The base image supplies
-the Python handler and ComfyUI. Run `make check-worker` for Docker's static
-checks. It reads image metadata without downloading weights.
+by digest. The base image supplies the Python handler and ComfyUI.
+The build leaves the weights out of the image. Run `make check-worker`
+for Docker's static checks.
 
 [The workflow](../worker/klein.py) uses the distilled
 [FLUX.2 Klein 4B graph](https://docs.comfy.org/tutorials/flux/flux-2-klein)
@@ -19,9 +19,8 @@ encodes the first PNG as a reference for both conditioning branches.
 The client accepts one inline PNG, decodes it and removes metadata.
 It ignores remote filenames and rejects URLs.
 
-The GPU image build downloads about 12.5 GB of model files in addition to
-the base image. Use a separate Linux amd64 builder with enough free space.
-Review the linked model terms before publishing an image. Keep the image
+Use a Linux amd64 builder. Review the model terms in the
+[download list](../worker/prepare_models.py) before deployment. Keep the image
 and endpoint private. The worker builds the graph and rejects client-supplied
 nodes, model names and batch sizes. Use only the trial prompts and keep
 private photos off this worker.
@@ -30,6 +29,41 @@ One Serverless GPU container runs the Python handler and ComfyUI together.
 The handler gives each job a temporary input and output directory. It removes
 both when the handler returns or raises an exception. Keep these directories
 on ephemeral storage. A hard shutdown can skip cleanup.
+
+## Persistent models
+
+Attach a dedicated, writable [Runpod volume](https://docs.runpod.io/serverless/storage/overview)
+with 30 GB for the trial. Two complete sets of weights fit with about 5 GB
+to spare. The first start needs outbound HTTPS to Hugging Face and its
+download hosts. The worker handles setup on every start.
+
+- On Serverless, Runpod mounts the volume at `/runpod-volume`. The worker
+  links `/models` to `/runpod-volume/models`.
+- With a direct volume mount at `/models`, the worker uses it as is.
+  The worker rejects plain directories and memory mounts. Check the
+  storage settings in Runpod to confirm that the volume survives scale-down.
+  The mount table alone cannot guarantee retention.
+
+Before ComfyUI starts, [the startup script](../worker/prepare_models.py)
+checks the three files under `/models/unfinished/`. It downloads missing or
+damaged weights from pinned revisions and logs progress for each file.
+It checks the size and SHA-256 of each file on disk before linking it
+under `/comfyui/models/`. A failed check on a new download stops startup.
+Later starts read the cached files to verify them again.
+
+Each download gets a unique filename under its checksum. This avoids
+overwriting a file another worker uses, even on [Global Volumes](https://docs.runpod.io/storage/globalvolume/overview)
+without file locks or atomic rename. Keep the worker limit at one to avoid
+duplicate downloads. A hard shutdown can leave partial files. The worker
+skips them. To clear the cache, stop the endpoint before removing
+`models/unfinished/` on the Serverless volume.
+
+[Runpod bills worker startup time](https://docs.runpod.io/serverless/pricing).
+The first download totals about 12.5 GB and can outlast the ten-minute job
+lifetime. To fill the cache before a timed trial, temporarily set one active
+worker and watch for all three `Ready` messages in the logs. Model setup
+has a ten-minute deadline per worker start. Return the active count to
+zero even if setup fails, since Runpod can start another billable worker.
 
 ## Job limits
 
@@ -118,7 +152,8 @@ publishes images.
 2. [Publish the private worker image](#publish-the-worker-image) on the separate builder.
 3. Deploy that image on a dedicated [queue endpoint](https://docs.runpod.io/serverless/endpoints/endpoint-configurations).
    Set zero active workers, one maximum worker, one job at a time, a 24 GB GPU
-   and a 60-second idle timeout. Set `UNFINISHED_WORKER_KEY` to the stored
+   and a 60-second idle timeout. Attach [persistent storage](#persistent-models)
+   before starting the worker. Set `UNFINISHED_WORKER_KEY` to the stored
    `workerKey` through a Runpod secret. Use the image start command and
    leave S3 output disabled. Keep ComfyUI on container loopback.
 4. Fill in `endpoint` with the endpoint ID and `apiKey` with the restricted

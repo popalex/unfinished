@@ -14,6 +14,7 @@ from PIL import Image
 
 from guard import Guard
 from handler import protect
+from prepare_models import MODELS
 
 sample = {"operation": "generate", "prompt": "Cabin", "seed": 42}
 
@@ -72,9 +73,9 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(graph["7"]["inputs"]["steps"], 4)
         self.assertEqual(graph["9"]["inputs"]["noise_seed"], 42)
         self.assertEqual(graph["10"]["inputs"]["positive"], ["4", 0])
-        dockerfile = Path("Dockerfile").read_text()
+        paths = {Path(model.path).name for model in MODELS}
         for index, key in (("1", "unet_name"), ("2", "clip_name"), ("3", "vae_name")):
-            self.assertIn("/" + graph[index]["inputs"][key], dockerfile)
+            self.assertIn(graph[index]["inputs"][key], paths)
 
     def test_edit_uses_one_reference_in_both_branches(self) -> None:
         handle = protect(self.guard, lambda job: job, self.root)

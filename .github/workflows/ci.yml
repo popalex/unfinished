@@ -40,7 +40,7 @@ jobs:
         run: make run-worker-lint
       - name: Check worker types
         run: make run-worker-types
-      - name: Test worker authentication
+      - name: Test worker startup and authentication
         run: make run-worker-tests
       - name: Verify the Node signature in Python
         run: make run-worker-signature

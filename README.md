@@ -28,7 +28,9 @@ Both modes share a Compose project. Run one at a time. Development watches
 A client on the project's web network can open `http://web:3000`.
 The app displays sample prints. Run `make runpod-demo` to rehearse generation
 and editing offline. The separate [Runpod trial](docs/runpod.md) covers
-worker authentication, deployment and the two paid jobs.
+worker authentication, deployment and the two paid jobs. On first startup
+the worker downloads about 12.5 GB of weights to a [persistent volume
+at `/models`](docs/runpod.md#persistent-models).
 On the builder, preview the image tag with `make imagegen-tags` and
 [publish the worker](docs/runpod.md#publish-the-worker-image) with `make push-imagegen`.
 

@@ -8,4 +8,5 @@ fi
 
 # Keep the upstream debug API and SSH server off.
 unset SERVE_API_LOCALLY PUBLIC_KEY
+python -I /unfinished/prepare_models.py
 exec /start.sh
