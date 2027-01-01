@@ -112,6 +112,10 @@ test.each([
       }),
     ]),
   );
+  expect(config).toHaveProperty(
+    "services.web.healthcheck.test",
+    expect.arrayContaining([expect.stringContaining("/api/health/ready")]),
+  );
   expect(config).toHaveProperty("volumes.media.name", "access-test_media");
   for (const service of ["db", "migrate", "tailscale"]) {
     expect(config).not.toHaveProperty(

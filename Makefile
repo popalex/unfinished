@@ -122,6 +122,9 @@ ps: status
 
 status:  ## Show running services and health
 	docker compose --profile '*' ps -a
+	@if [ -n "$$(docker compose ps --status running -q web)" ]; then \
+		docker compose exec -T web node --input-type=module - < scripts/status.mjs; \
+	fi
 
 logs:  ## Follow the Next.js logs
 	docker compose logs -f web

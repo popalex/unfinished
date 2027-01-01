@@ -26,11 +26,21 @@ commands from the repository root. Docker supplies Node 26 and pnpm.
 Both modes share a Compose project. Run one at a time. Development watches
 `src/` and `public/`. Restart after changing dependencies or configuration.
 A client on the project's web network can open `http://web:3000`.
-Check the server from the host with `docker compose exec web node -e
-"fetch('http://127.0.0.1:3000/api/health/live').then(r=>r.text()).then(console.log)"`.
-
 The app displays sample prints. It has no GPU connection yet.
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
+
+## Health checks
+
+Run `make status` to see the containers and both HTTP checks. A 200 on
+`/api/health/live` means Next.js can answer requests. Compose checks
+`/api/health/ready` at startup and every 15 seconds once healthy. It returns
+503 if the app cannot read the local owner or write and remove a small file
+in both media directories. Check `make logs` for the failing dependency.
+
+The checks run in parallel with a two-second deadline. Concurrent requests
+share each check. The server reuses the result for three seconds after the
+operation finishes and then retries on the next request. If an operation
+stalls, readiness stays at 503 until it finishes and a fresh check passes.
 
 ## Local database
 
