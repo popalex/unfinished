@@ -1,9 +1,14 @@
+import { randomBytes } from "node:crypto";
 import { expect, test, vi } from "vitest";
 import { Runpod, type Send } from "../scripts/runpod/client";
 import { klein } from "../scripts/runpod/klein";
 
 const input = klein("Cabin", 42);
-const config = { endpoint: "trial", apiKey: "fixture" };
+const config = {
+  endpoint: "trial",
+  apiKey: "fixture",
+  workerKey: randomBytes(32).toString("hex"),
+};
 const id = "test-job-1";
 const signal = new AbortController().signal;
 
@@ -27,6 +32,10 @@ test("never repeats a submission or exposes transport errors", async () => {
     /^Submission unconfirmed\. Check the Runpod queue before trying again\.$/,
   );
   expect(send).toHaveBeenCalledTimes(1);
+  const body = send.mock.calls[0]?.[1].body;
+  expect(body).not.toContain(config.workerKey);
+  expect(body).not.toContain(config.apiKey);
+  expect(body).toContain("signature");
   const headers = new Headers(send.mock.calls[0]?.[1].headers);
   expect(headers.get("authorization")).toBe(`Bearer ${config.apiKey}`);
   expect(send).toHaveBeenCalledWith(
@@ -128,4 +137,12 @@ test("rejects a response over the byte limit before parsing JSON", async () => {
     new Runpod(config, send).render(input, signal, vi.fn()),
   ).rejects.toThrow("Submission unconfirmed");
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+test("requires a separate worker key before any submission", () => {
+  for (const workerKey of ["", "invalid", config.workerKey]) {
+    expect(
+      () => new Runpod({ ...config, apiKey: config.workerKey, workerKey }),
+    ).toThrow("workerKey");
+  }
 });

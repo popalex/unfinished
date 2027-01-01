@@ -11,3 +11,8 @@ ADD --chmod=0644 --checksum=sha256:6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c
 ADD --chmod=0644 --checksum=sha256:d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5 \
     https://huggingface.co/Comfy-Org/Flux-2-Dev/resolve/9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7/split_files/vae/flux2-vae.safetensors \
     /comfyui/models/vae/flux2-vae.safetensors
+
+RUN mv /handler.py /comfy_worker.py
+COPY guard.py handler.py /
+COPY start.sh /unfinished/start.sh
+CMD ["/bin/bash", "/unfinished/start.sh"]

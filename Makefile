@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := help
 
 TOOLS := imagegen-harness-tools:local
+WORKER_CHECKS := unfinished-worker-checks:local
 BROWSER := imagegen-harness-browser:local
 MASK_SETTINGS = $(foreach file,$(wildcard .env .env.database),-v /dev/null:/work/$(file):ro)
 RUN = docker run --rm --init --network none --user $(shell id -u):$(shell id -g) \
@@ -102,7 +103,7 @@ run-integration: run-database run-storage
 test-database run-database:
 	./scripts/with-test-stack.sh ./scripts/test-database.sh $(BROWSER)
 
-verify: check check-context check-worker test-e2e test-integration  ## Run all checks and browser tests
+verify: check check-context check-worker test-worker test-e2e test-integration  ## Run all checks and browser tests
 
 .PHONY: dev up-dev up build check-ports down status logs ps
 export COMPOSE_FILE := compose.yaml
@@ -157,3 +158,24 @@ down-tailscale:  ## Stop the proxy and keep its identity
 .PHONY: check-worker
 check-worker:  ## Check the remote worker Dockerfile without downloading models
 	docker buildx build --check worker
+
+WORKER = docker run --rm --network none --pull never -v "$(CURDIR)/worker:/work:ro" $(WORKER_CHECKS)
+
+.PHONY: worker-tools test-worker run-worker-lint run-worker-types run-worker-tests run-worker-signature
+worker-tools:  ## Build CPU-only Python checks
+	docker build -t $(WORKER_CHECKS) -f worker/checks.Dockerfile worker
+
+test-worker: tools worker-tools run-worker-lint run-worker-types run-worker-tests run-worker-signature  ## Test worker authentication without a GPU
+
+run-worker-lint:
+	$(WORKER) ruff format --check .
+	$(WORKER) ruff check .
+
+run-worker-types:
+	$(WORKER) mypy --strict .
+
+run-worker-tests:
+	$(WORKER) python -m unittest
+
+run-worker-signature:
+	./scripts/check-worker-signature.sh $(TOOLS) $(WORKER_CHECKS)

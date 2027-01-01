@@ -1,5 +1,6 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
+import { sign } from "./sign.ts";
 import { decodeImage, type klein } from "./klein.ts";
 
 export type Send = (url: string, options: RequestInit) => Promise<Response>;
@@ -24,6 +25,7 @@ const result = job.extend({
 });
 const settings = z.strictObject({
   endpoint: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+  workerKey: z.string().regex(/^[a-f0-9]{64}$/),
   apiKey: z.string().regex(/^[!-~]{1,512}$/),
 });
 
@@ -45,11 +47,14 @@ async function readJson(response: Response): Promise<unknown> {
 export class Runpod {
   readonly #url: string;
   readonly #key: string;
+  readonly #workerKey: Buffer;
   readonly #send: Send;
 
   constructor(config: unknown, send: Send = fetch) {
     const parsed = settings.safeParse(config);
-    if (!parsed.success) throw new TrialError("Check endpoint and apiKey");
+    if (!parsed.success || parsed.data.apiKey === parsed.data.workerKey)
+      throw new TrialError("Check endpoint, apiKey and workerKey");
+    this.#workerKey = Buffer.from(parsed.data.workerKey, "hex");
     this.#url = `https://api.runpod.ai/v2/${parsed.data.endpoint}`;
     this.#key = parsed.data.apiKey;
     this.#send = send;
@@ -76,7 +81,7 @@ export class Runpod {
     progress: (id: string, stage: string) => void,
   ) {
     const body = JSON.stringify({
-      input,
+      input: sign(input, this.#workerKey),
       policy: { executionTimeout: 300000, ttl: 600000 },
     });
     if (Buffer.byteLength(body) > 9_000_000)
