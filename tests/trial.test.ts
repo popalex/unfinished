@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { Runpod, type Send } from "../scripts/runpod/client";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -76,4 +78,43 @@ test("saving the original survives cancellation and a duplicate trial cannot bil
   render.mockClear();
   await expect(trial("one")).rejects.toThrow("previous attempts");
   expect(render).not.toHaveBeenCalled();
+});
+
+test("records an accepted job privately before a stalled first poll", async () => {
+  await using dir = await temporary();
+  const controller = new AbortController();
+  const polling = Promise.withResolvers<void>();
+  const id = "job-1";
+  const send = vi
+    .fn<Send>()
+    .mockResolvedValueOnce(Response.json({ id }))
+    .mockImplementationOnce((_, options) => {
+      polling.resolve();
+      return new Promise((_, reject) =>
+        options.signal?.addEventListener("abort", () =>
+          reject(new Error("stopped")),
+        ),
+      );
+    })
+    .mockResolvedValueOnce(Response.json({ id, status: "CANCELLED" }));
+  const client = new Runpod(
+    {
+      endpoint: "trial",
+      apiKey: "fixture",
+      workerKey: randomBytes(32).toString("hex"),
+    },
+    send,
+  );
+  const path = join(dir.root, "job/generate.job");
+  const trial = runTrial(client, dir.root, "job", controller.signal, vi.fn());
+  await Promise.race([polling.promise, trial]);
+  try {
+    expect(await readFile(path, "utf8")).toBe(id + "\n");
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+  } finally {
+    controller.abort();
+    await expect(trial).rejects.toThrow("Cancelled Runpod job");
+  }
+  expect(await readFile(path, "utf8")).toBe(id + "\n");
+  expect(send).toHaveBeenCalledTimes(3);
 });

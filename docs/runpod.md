@@ -39,6 +39,10 @@ It caps requests and responses at 9 MB each. It allows five minutes of
 execution within a ten-minute job lifetime. Each HTTP call has a 15-second
 timeout. Polls start half a second apart and slow to one every five seconds.
 
+Before the first poll, the client saves the accepted job ID in
+`generate.job` or `edit.job` in the trial directory. Use that ID to check
+or cancel the job in the console if the runner stops.
+
 If submission times out, check the Runpod queue before starting another
 trial. The previous job might still be running. When the client knows the
 job ID it asks Runpod to cancel on interruption or polling failure.

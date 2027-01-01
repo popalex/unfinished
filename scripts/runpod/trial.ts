@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { link, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { MediaStore } from "../../src/media/store.ts";
@@ -44,6 +45,13 @@ export async function runTrial(
       input,
       signal,
       (id, status) => {
+        if (status === "ACCEPTED") {
+          writeFileSync(join(directory, `${step}.job`), id + "\n", {
+            mode: 0o600,
+            flag: "wx",
+            flush: true,
+          });
+        }
         const elapsed = Math.floor((performance.now() - started) / 1000);
         log(`${step} ${id} ${status} ${elapsed}s`);
       },

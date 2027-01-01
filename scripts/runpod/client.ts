@@ -101,6 +101,7 @@ export class Runpod {
 
     let completed;
     try {
+      progress(id, "ACCEPTED");
       let pause = 500;
       for (;;) {
         deadline.throwIfAborted();
