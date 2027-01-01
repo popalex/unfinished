@@ -102,7 +102,7 @@ run-integration: run-database run-storage
 test-database run-database:
 	./scripts/with-test-stack.sh ./scripts/test-database.sh $(BROWSER)
 
-verify: check check-context test-e2e test-integration  ## Run all checks and browser tests
+verify: check check-context check-worker test-e2e test-integration  ## Run all checks and browser tests
 
 .PHONY: dev up-dev up build check-ports down status logs ps
 export COMPOSE_FILE := compose.yaml
@@ -153,3 +153,7 @@ setup-tailscale: check-ports  ## Start the private proxy and show its sign-in li
 
 down-tailscale:  ## Stop the proxy and keep its identity
 	docker compose --profile tailscale stop tailscale
+
+.PHONY: check-worker
+check-worker:  ## Check the remote worker Dockerfile without downloading models
+	docker buildx build --check worker

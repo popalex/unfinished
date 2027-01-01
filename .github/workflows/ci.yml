@@ -32,3 +32,5 @@ jobs:
         run: make run-test
       - name: Check Docker build exclusions
         run: make check-context
+      - name: Check the GPU worker Dockerfile
+        run: make check-worker
