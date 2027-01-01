@@ -91,10 +91,13 @@ saved originals. Each has a JSON report with its job ID and timings.
 
 ## Publish the worker image
 
-On the builder, sign in to a private registry with Docker. Set
+Before publishing, check that the destination repository is private.
+On the builder, sign in to the registry with Docker. Set
 `IMAGEGEN_IMAGE=ghcr.io/your-user/unfinished-imagegen` in the builder's
 `.env` or pass `IMAGEGEN_IMAGE` on the Make command line. Use a repository
-without a tag. Registry credentials stay in Docker's credential store.
+without a tag. Include the registry hostname, such as `ghcr.io`, or a host
+and port, such as `registry:5000`. Use `docker.io` explicitly for Docker Hub.
+Keep registry credentials in Docker's credential store.
 
 1. Run `make imagegen-tags` to preview the destination without building.
 2. Run `make push-imagegen` to build the Linux amd64 image from `worker/`
@@ -102,8 +105,7 @@ without a tag. Registry credentials stay in Docker's credential store.
    `worker/` add a `-dirty` suffix. The command leaves `latest` alone.
 3. Save the printed `repository@sha256:…` reference for deployment. Tags
    can be overwritten. The digest identifies the exact image to deploy or
-   restore. Check package visibility and give Runpod read access to the
-   private registry.
+   restore. Give Runpod read access to the private repository.
 
 The build runs on the selected Docker builder. Neither CI nor `make verify`
 publishes images.
