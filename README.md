@@ -29,6 +29,9 @@ A client on the project's web network can open `http://web:3000`.
 The app displays sample prints. Run `make runpod-demo` to rehearse generation
 and editing offline. The separate [Runpod trial](docs/runpod.md) covers
 worker authentication, deployment and the two paid jobs.
+On the builder, preview the image tag with `make imagegen-tags` and
+[publish the worker](docs/runpod.md#publish-the-worker-image) with `make push-imagegen`.
+
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
 
 ## Health checks

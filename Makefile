@@ -192,3 +192,9 @@ runpod-demo run-offline-trial:
 
 runpod-live: tools  ## Submit two paid jobs with explicit confirmation
 	./scripts/runpod-trial.sh live $(TOOLS)
+
+.PHONY: imagegen-tags push-imagegen
+imagegen-tags:  ## Preview the worker image tag without building
+push-imagegen:  ## Build and publish the Runpod image to IMAGEGEN_IMAGE
+imagegen-tags push-imagegen:
+	@./scripts/push-imagegen.sh $@

@@ -89,14 +89,31 @@ same storage code as the app and leaves the app's media volume alone.
 Open `generate.png` and `edit.png` side by side. These are hard links to the
 saved originals. Each has a JSON report with its job ID and timings.
 
+## Publish the worker image
+
+On the builder, sign in to a private registry with Docker. Set
+`IMAGEGEN_IMAGE=ghcr.io/your-user/unfinished-imagegen` in the builder's
+`.env` or pass `IMAGEGEN_IMAGE` on the Make command line. Use a repository
+without a tag. Registry credentials stay in Docker's credential store.
+
+1. Run `make imagegen-tags` to preview the destination without building.
+2. Run `make push-imagegen` to build the Linux amd64 image from `worker/`
+   and push it with one tag based on the Git commit. Local changes under
+   `worker/` add a `-dirty` suffix. The command leaves `latest` alone.
+3. Save the printed `repository@sha256:…` reference for deployment. Tags
+   can be overwritten. The digest identifies the exact image to deploy or
+   restore. Check package visibility and give Runpod read access to the
+   private registry.
+
+The build runs on the selected Docker builder. Neither CI nor `make verify`
+publishes images.
+
 ## Deploy and measure
 
 1. Run `make setup-runpod` on the web host. It creates
    `~/.config/unfinished/runpod.json` with mode `600` and a random
    `workerKey`. Rerunning the command preserves the file.
-2. On the separate builder, build the private image with
-   `docker buildx build --platform linux/amd64 --tag "$IMAGE" --push worker`.
-   Set `IMAGE` to a private registry tag first. Record the resulting digest.
+2. [Publish the private worker image](#publish-the-worker-image) on the separate builder.
 3. Deploy that image on a dedicated [queue endpoint](https://docs.runpod.io/serverless/endpoints/endpoint-configurations).
    Set zero active workers, one maximum worker, one job at a time, a 24 GB GPU
    and a 60-second idle timeout. Set `UNFINISHED_WORKER_KEY` to the stored
