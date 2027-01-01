@@ -11,14 +11,16 @@ async function chooseTheme(page: Page, mode: "light" | "dark") {
   await expect(page.locator("html")).toHaveCSS("color-scheme", mode);
 }
 
-test("the private server returns an uncached health response", async ({
-  request,
-}) => {
-  const response = await request.get("/api/health/live");
-  expect(response.status()).toBe(200);
-  expect(response.headers()["cache-control"]).toContain("no-store");
-  expect(await response.json()).toEqual({ status: "ok" });
-});
+for (const endpoint of ["live", "ready"]) {
+  test(`the private server returns an uncached ${endpoint} response`, async ({
+    request,
+  }) => {
+    const response = await request.get(`/api/health/${endpoint}`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(await response.json()).toEqual({ status: "ok" });
+  });
+}
 
 test("loads the cabin studies and local artwork", async ({ page }) => {
   await page.goto("/");

@@ -26,11 +26,21 @@ commands from the repository root. Docker supplies Node 26 and pnpm.
 Both modes share a Compose project. Run one at a time. Development watches
 `src/` and `public/`. Restart after changing dependencies or configuration.
 A client on the project's web network can open `http://web:3000`.
-Check the server from the host with `docker compose exec web node -e
-"fetch('http://127.0.0.1:3000/api/health/live').then(r=>r.text()).then(console.log)"`.
-
 The app displays sample prints. It has no GPU connection yet.
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
+
+## Health checks
+
+Run `make status` to see the containers and both HTTP checks. A 200 on
+`/api/health/live` means Next.js can answer requests. Compose checks
+`/api/health/ready` at startup and every 15 seconds once healthy. It returns
+503 if the app cannot read the local owner or write and remove a small file
+in both media directories. Check `make logs` for the failing dependency.
+
+The checks run in parallel with a two-second deadline. Concurrent requests
+share each check. The server reuses the result for three seconds after the
+operation finishes and then retries on the next request. If an operation
+stalls, readiness stays at 503 until it finishes and a fresh check passes.
 
 ## Local database
 
@@ -58,6 +68,30 @@ generated SQL and commit the migration and metadata together. Run
 recreation with disposable data. The test saves a theme in Chromium, recreates
 the services and opens a fresh browser. It also revokes write permission,
 checks the error and restores permission to test **Retry**.
+
+## Private image storage
+
+Docker mounts the project's `media` volume at `/media` in the web container.
+Development and production share this volume. On first startup, Docker copies
+the three private directories from the image. They belong to the unprivileged
+`node` user. Compose sets `MEDIA_ROOT` at runtime.
+
+[MediaStore](src/media/store.ts) assigns each file a random ID. It writes
+into `tmp/`, closes the file and renames it into `originals/` or
+`thumbnails/` on the same volume. A failed transfer leaves no partial image
+in either collection. The server reads files by collection and ID. There
+is no upload or download endpoint for this volume yet. The four demo prints
+still come from `public/samples/`.
+
+`make down` keeps named volumes. Back up the media volume along with
+PostgreSQL and its credentials. Removing the volume deletes the local files.
+
+Run `make test-storage` to save a sample image as the web user, recreate
+the stack and compare the bytes. The test hides the local owner, stops
+PostgreSQL and removes write access to the thumbnail directory in turn.
+It checks both health routes during each failure and after recovery.
+`make test-integration` runs this and the database suite. Each gets its
+own disposable Compose project.
 
 ## Try a follow-up
 
@@ -166,12 +200,12 @@ The first release leaves out model comparisons, manual masks and public sign-up.
 Run `make` for the command list. The Make targets build disposable Node 26 tools and use the
 locked pnpm dependencies. Leave the host Node installation and default alone.
 
-| Command                          | What it runs                                           |
-| -------------------------------- | ------------------------------------------------------ |
-| `make check`                     | Prettier, ESLint, TypeScript 6.0.3 and Vitest          |
-| `make lint` and `make format`    | Check style or apply Prettier                          |
-| `make typecheck` and `make test` | Check types or run Vitest separately                   |
-| `make verify`                    | All checks, Docker context, database and browser tests |
+| Command                          | What it runs                                              |
+| -------------------------------- | --------------------------------------------------------- |
+| `make check`                     | Prettier, ESLint, TypeScript 6.0.3 and Vitest             |
+| `make lint` and `make format`    | Check style or apply Prettier                             |
+| `make typecheck` and `make test` | Check types or run Vitest separately                      |
+| `make verify`                    | All checks, Docker context, integration and browser tests |
 
 Run `make verify` locally before opening a pull request. The
 [review rules](AGENTS.md#pull-requests) require independent review and
@@ -182,7 +216,7 @@ GitHub runs two jobs in parallel on pull requests into `main` and after each mer
 - [checks](.github/workflows/ci.yml) builds the tools image, then checks
   formatting, lint, types, unit tests and Docker exclusions in separate steps.
 - [browser](.github/workflows/e2e.yml) builds the images once each, then runs
-  database, gallery and app tests in separate steps.
+  database, storage, gallery and app tests in separate steps.
 
 Keep the branch up to date with `main`, resolve review conversations and
 wait for both jobs to pass before merging.
@@ -196,11 +230,12 @@ To reproduce the individual GitHub Actions steps, run these commands in order.
 
 | Command                 | Step                                                           |
 | ----------------------- | -------------------------------------------------------------- |
+| `make browser`          | Build Playwright with Chromium                                 |
 | `make prepare-postgres` | Pull PostgreSQL for isolated tests                             |
 | `make build-migrator`   | Build the database migration image                             |
-| `make browser`          | Build Playwright with Chromium                                 |
 | `make build-e2e`        | Build the standalone Next.js production image under a test tag |
-| `make run-integration`  | Verify migration and restart behavior                          |
+| `make run-database`     | Verify migration and restart behavior                          |
+| `make run-storage`      | Test media persistence and readiness after failures            |
 | `make run-gallery`      | Test the offline gallery on desktop and phone Chromium         |
 | `make run-app`          | Test the production image in a disposable Compose project      |
 

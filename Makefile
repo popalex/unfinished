@@ -89,9 +89,17 @@ test-gallery run-gallery: | node_modules playwright-report
 previews: browser  ## Rebuild the design gallery thumbnails
 	$(RUN) -v "$(CURDIR)/designs/previews:/work/designs/previews" $(BROWSER) pnpm designs:previews
 
-.PHONY: test-integration run-integration
-test-integration: browser prepare-postgres build-migrator build-e2e  ## Test migrations and restart with disposable PostgreSQL
-test-integration run-integration:
+.PHONY: test-integration test-database run-database run-integration test-storage run-storage
+test-integration: test-database test-storage  ## Test migrations, storage and recovery with disposable data
+
+test-storage: prepare-postgres build-migrator build-e2e  ## Check private media and readiness after failures
+test-storage run-storage:
+	./scripts/with-test-stack.sh ./scripts/test-storage.sh
+
+test-database: browser prepare-postgres build-migrator build-e2e  ## Test migrations and restart with disposable PostgreSQL
+run-integration: run-database run-storage
+
+test-database run-database:
 	./scripts/with-test-stack.sh ./scripts/test-database.sh $(BROWSER)
 
 verify: check check-context test-e2e test-integration  ## Run all checks and browser tests
@@ -122,6 +130,9 @@ ps: status
 
 status:  ## Show running services and health
 	docker compose --profile '*' ps -a
+	@if [ -n "$$(docker compose ps --status running -q web)" ]; then \
+		docker compose exec -T web node --input-type=module - < scripts/status.mjs; \
+	fi
 
 logs:  ## Follow the Next.js logs
 	docker compose logs -f web

@@ -19,7 +19,10 @@ export default defineConfig(
     ".tailscale/**",
   ]),
   js.configs.recommended,
-  { files: ["**/*.config.mjs"], languageOptions: { globals: globals.node } },
+  {
+    files: ["**/*.config.mjs", "scripts/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: ["src/**/*.{ts,tsx}"],
     plugins: { "@next/next": next, "react-hooks": hooks },

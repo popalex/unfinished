@@ -1,6 +1,9 @@
 ARG NODE_IMAGE=node:26.15.1-bookworm-slim
 FROM docker:29.10.2-cli AS docker
-FROM ${NODE_IMAGE} AS dependencies
+FROM ${NODE_IMAGE} AS runtime
+RUN install -d -o node -g node -m 0700 /media/originals /media/thumbnails /media/tmp
+
+FROM runtime AS dependencies
 WORKDIR /work
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install -g "$(node -p "require('./package.json').packageManager")" && pnpm install --frozen-lockfile
@@ -38,7 +41,7 @@ CMD ["pnpm", "dev"]
 FROM source AS build
 RUN pnpm build
 
-FROM ${NODE_IMAGE} AS production
+FROM runtime AS production
 WORKDIR /work
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /work/.next/standalone ./

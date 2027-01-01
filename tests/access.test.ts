@@ -80,5 +80,47 @@ test("the browser suite uses the production target with a dedicated local tag", 
     },
   });
   expect(config).not.toHaveProperty("services.tailscale");
-  expect(config).not.toHaveProperty("services.web.volumes");
+  expect(config).toHaveProperty("services.web.volumes", [
+    expect.objectContaining({
+      type: "volume",
+      source: "media",
+      target: "/media",
+    }),
+  ]);
+});
+
+test.each([
+  "compose.yaml",
+  "compose.yaml:compose.dev.yaml",
+  "compose.yaml:compose.e2e.yaml",
+])("only web mounts private media in %s", (files) => {
+  const args = files.split(":").flatMap((file) => ["-f", file]);
+  const config: unknown = JSON.parse(
+    compose("--profile", "tailscale", ...args),
+  );
+  expect(config).toHaveProperty(
+    "services.web.environment.MEDIA_ROOT",
+    "/media",
+  );
+  expect(config).toHaveProperty(
+    "services.web.volumes",
+    expect.arrayContaining([
+      expect.objectContaining({
+        source: "media",
+        target: "/media",
+        type: "volume",
+      }),
+    ]),
+  );
+  expect(config).toHaveProperty(
+    "services.web.healthcheck.test",
+    expect.arrayContaining([expect.stringContaining("/api/health/ready")]),
+  );
+  expect(config).toHaveProperty("volumes.media.name", "access-test_media");
+  for (const service of ["db", "migrate", "tailscale"]) {
+    expect(config).not.toHaveProperty(
+      `services.${service}.volumes`,
+      expect.arrayContaining([expect.objectContaining({ source: "media" })]),
+    );
+  }
 });
