@@ -59,7 +59,17 @@ export class MediaStore {
       await rename(temporary, destination);
       return id;
     } catch (error) {
-      await unlink(temporary);
+      try {
+        await unlink(temporary);
+      } catch (cleanupError) {
+        if ((cleanupError as NodeJS.ErrnoException).code !== "ENOENT") {
+          throw new AggregateError(
+            [error, cleanupError],
+            "Media write and temporary file cleanup failed",
+            { cause: cleanupError },
+          );
+        }
+      }
       throw error;
     }
   }

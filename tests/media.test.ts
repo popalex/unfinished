@@ -123,3 +123,33 @@ test("cleans up a completed temporary file if the final move fails", async () =>
   );
   expect(await readdir(join(root, "tmp"))).toEqual([]);
 });
+
+test.each(["missing", "directory"])(
+  "preserves the write error when the temporary file is %s",
+  async (replacement) => {
+    await using media = await fixture();
+    const failure = new Error("Stream interrupted");
+    async function* interrupted() {
+      yield Buffer.of(1);
+      const tmp = join(media.root, "tmp");
+      const [id] = await readdir(tmp);
+      if (!id) throw new Error("Expected a temporary file");
+      const path = join(tmp, id);
+      await rm(path);
+      if (replacement === "directory") await mkdir(path);
+      throw failure;
+    }
+
+    const write = media.store.write("originals", interrupted());
+    if (replacement === "missing") {
+      await expect(write).rejects.toBe(failure);
+    } else {
+      await expect(write).rejects.toMatchObject({
+        name: "AggregateError",
+        cause: { code: "EISDIR" },
+        errors: [failure, { code: "EISDIR" }],
+      });
+    }
+    expect(await readdir(join(media.root, "originals"))).toEqual([]);
+  },
+);
