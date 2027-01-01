@@ -1,12 +1,17 @@
 import hashlib
 import io
+import os
+import secrets
 import signal
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from http.client import HTTPMessage
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler
 
 import prepare_models as startup
 
@@ -25,7 +30,7 @@ class ModelStartupTests(unittest.TestCase):
         self.data = b"small model fixture"
         self.model = startup.Model(
             "diffusion_models/demo.safetensors",
-            "https://example.invalid/model",
+            "https://huggingface.co/example/model",
             len(self.data),
             hashlib.sha256(self.data).hexdigest(),
         )
@@ -45,12 +50,17 @@ class ModelStartupTests(unittest.TestCase):
         self.fetch = self.enterContext(patch.object(startup, "urlopen"))
         self.fetch.return_value = Download(self.data)
         self.errors = self.enterContext(redirect_stderr(io.StringIO()))
-        self.enterContext(redirect_stdout(io.StringIO()))
+        self.logs = self.enterContext(redirect_stdout(io.StringIO()))
+        self.enterContext(patch.dict(os.environ, {"HF_TOKEN": ""}))
 
     def test_serverless_restart_reuses_verified_volume(self) -> None:
         self.root.mkdir()
         self.assertEqual(startup.main(), 0)
-        self.fetch.assert_called_once_with(self.model.url, timeout=30)
+        self.fetch.assert_called_once()
+        request = self.fetch.call_args.args[0]
+        self.assertEqual(request.full_url, self.model.url)
+        self.assertFalse(request.has_header("Authorization"))
+        self.assertEqual(self.fetch.call_args.kwargs["timeout"], 30)
         self.assertEqual(self.root.readlink(), self.volume / "models")
         source = self.link.resolve(strict=True)
         self.assertTrue(source.is_relative_to(self.volume))
@@ -63,6 +73,71 @@ class ModelStartupTests(unittest.TestCase):
         self.assertEqual(startup.main(), 0)
         self.fetch.assert_not_called()
         self.assertEqual(self.link.resolve(strict=True), source)
+
+    def test_only_initial_hugging_face_request_gets_the_token(self) -> None:
+        token = secrets.token_hex(16)
+        os.environ["HF_TOKEN"] = token
+        self.assertEqual(startup.main(), 0)
+        request = self.fetch.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), f"Bearer {token}")
+        redirected = HTTPRedirectHandler().redirect_request(
+            request,
+            self.fetch.return_value,
+            302,
+            "Found",
+            HTTPMessage(),
+            "https://cdn.invalid/file",
+        )
+        assert redirected is not None
+        self.assertFalse(redirected.has_header("Authorization"))
+        self.assertNotIn(token, self.logs.getvalue() + self.errors.getvalue())
+
+    def test_other_origins_never_receive_the_token(self) -> None:
+        os.environ["HF_TOKEN"] = secrets.token_hex(16)
+        for origin in (
+            "http://huggingface.co",
+            "https://huggingface.co.example.invalid",
+        ):
+            with self.subTest(origin=origin):
+                self.fetch.return_value = Download(self.data)
+                startup.open_model(origin + "/model").close()
+                self.assertFalse(
+                    self.fetch.call_args.args[0].has_header("Authorization")
+                )
+
+    def test_access_denial_hides_credentials_and_signatures(self) -> None:
+        token = secrets.token_hex(16)
+        os.environ["HF_TOKEN"] = token
+        for code in (401, 403):
+            with self.subTest(code=code):
+                self.fetch.side_effect = HTTPError(
+                    self.model.url + "?signature=private-url",
+                    code,
+                    token,
+                    HTTPMessage(),
+                    None,
+                )
+                self.assertEqual(startup.main(), 1)
+                self.assertIn("HF_TOKEN", self.errors.getvalue())
+                output = self.logs.getvalue() + self.errors.getvalue()
+                self.assertNotIn(token, output)
+                self.assertNotIn("private-url", output)
+                self.assertEqual(list(self.cache.iterdir()), [])
+
+    def test_unresolved_secret_mapping_fails_before_download(self) -> None:
+        os.environ["HF_TOKEN"] = "{{ RUNPOD_SECRET_hf_token }}"
+        self.assertEqual(startup.main(), 1)
+        self.assertIn("HF_TOKEN", self.errors.getvalue())
+        self.fetch.assert_not_called()
+
+    def test_signing_key_cannot_be_sent_as_a_download_token(self) -> None:
+        key = secrets.token_hex(32)
+        os.environ["UNFINISHED_WORKER_KEY"] = key
+        os.environ["HF_TOKEN"] = key
+        self.assertEqual(startup.main(), 1)
+        self.fetch.assert_not_called()
+        self.assertIn("separate secrets", self.errors.getvalue())
+        self.assertNotIn(key, self.logs.getvalue() + self.errors.getvalue())
 
     def test_direct_models_mount(self) -> None:
         self.root.mkdir()

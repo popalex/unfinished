@@ -1,6 +1,7 @@
 """Populate a Runpod volume before ComfyUI scans its model directories."""
 
 import hashlib
+import os
 import signal
 import sys
 import uuid
@@ -9,7 +10,8 @@ from http.client import HTTPException, HTTPResponse
 from pathlib import Path
 from types import FrameType
 from typing import cast
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 
 @dataclass(frozen=True)
@@ -99,11 +101,30 @@ def verified(path: Path, model: Model) -> bool:
         return False
 
 
+def open_model(url: str) -> HTTPResponse:
+    request = Request(url)
+    token = os.environ.get("HF_TOKEN")
+    if token and request.type == "https" and request.host == "huggingface.co":
+        if not token.isascii() or not token.isprintable() or " " in token:
+            raise SetupError("Check the HF_TOKEN secret mapping in Runpod")
+        # Hugging Face redirects downloads to signed URLs on other hosts.
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
+    try:
+        return cast(HTTPResponse, urlopen(request, timeout=30))
+    except HTTPError as error:
+        error.close()
+        if error.code in (401, 403):
+            raise SetupError(
+                "Download denied. Check HF_TOKEN and model access on Hugging Face"
+            ) from None
+        raise SetupError(f"Model download returned HTTP {error.code}") from None
+
+
 def download(model: Model, path: Path) -> None:
     written = 0
     progress = 0
     print(f"Downloading {model.path} ({model.size:,} bytes)", flush=True)
-    with cast(HTTPResponse, urlopen(model.url, timeout=30)) as response:
+    with open_model(model.url) as response:
         if response.status != 200:
             raise SetupError("Unexpected HTTP status")
         file = path.open("xb")
@@ -154,6 +175,11 @@ def main() -> int:
     previous = signal.signal(signal.SIGALRM, expired)
     signal.alarm(600)
     try:
+        token = os.environ.get("HF_TOKEN")
+        if token and token == os.environ.get("UNFINISHED_WORKER_KEY"):
+            raise SetupError(
+                "HF_TOKEN and UNFINISHED_WORKER_KEY must use separate secrets"
+            )
         root = model_root()
         for model in MODELS:
             prepare(model, root, COMFY)

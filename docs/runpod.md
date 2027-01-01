@@ -65,6 +65,31 @@ worker and watch for all three `Ready` messages in the logs. Model setup
 has a ten-minute deadline per worker start. Return the active count to
 zero even if setup fails, since Runpod can start another billable worker.
 
+### Hugging Face access
+
+The current FLUX.2 Klein 4B trial uses public files. Leave `HF_TOKEN` unset
+for anonymous downloads. For authenticated downloads, configure the worker
+template in Runpod.
+
+1. For a [gated model](https://huggingface.co/docs/hub/models-gated), sign in
+   to Hugging Face and request access on its model page.
+2. Create a [fine-grained token](https://huggingface.co/settings/tokens)
+   with read access to the required repositories.
+3. Store the token in [Runpod Secrets](https://docs.runpod.io/pods/templates/secrets)
+   as `hf_token`. Map it in the template's environment variables alongside
+   the worker signing key.
+
+| Variable                | Value in the Runpod template                |
+| ----------------------- | ------------------------------------------- |
+| `HF_TOKEN`              | `{{ RUNPOD_SECRET_hf_token }}`              |
+| `UNFINISHED_WORKER_KEY` | `{{ RUNPOD_SECRET_unfinished_worker_key }}` |
+
+Use separate secrets for the two variables. Keep the token out of the web
+host's `.env`, the Docker build and job payloads. The downloader sends it
+only on the initial HTTPS request to `huggingface.co`. The startup script
+unsets it before launching ComfyUI and the handler. Setting a token leaves
+the model selection unchanged.
+
 ## Job limits
 
 The [client](../scripts/runpod/client.ts) submits each job once through
@@ -82,7 +107,7 @@ trial. The previous job might still be running. When the client knows the
 job ID it asks Runpod to cancel on interruption or polling failure.
 Check the job in the console if Runpod does not confirm cancellation.
 
-## Two keys
+## Job authentication
 
 The public [Runpod queue API](https://docs.runpod.io/serverless/endpoints/send-requests)
 accepts outbound HTTPS from the web host. The worker calls ComfyUI at
@@ -154,7 +179,7 @@ publishes images.
    Set zero active workers, one maximum worker, one job at a time, a 24 GB GPU
    and a 60-second idle timeout. Attach [persistent storage](#persistent-models)
    before starting the worker. Set `UNFINISHED_WORKER_KEY` to the stored
-   `workerKey` through a Runpod secret. Use the image start command and
+   `workerKey` through a [Runpod secret](#hugging-face-access). Use the image start command and
    leave S3 output disabled. Keep ComfyUI on container loopback.
 4. Fill in `endpoint` with the endpoint ID and `apiKey` with the restricted
    Runpod key in the local settings file. The runner reads the file on stdin.
