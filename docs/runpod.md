@@ -40,6 +40,11 @@ Check the job in the console if Runpod does not confirm cancellation.
 
 ## Two keys
 
+The public [Runpod queue API](https://docs.runpod.io/serverless/endpoints/send-requests)
+accepts outbound HTTPS from the web host. The worker calls ComfyUI at
+`127.0.0.1:8188` inside the GPU container. Runpod receives the prompts and
+images. Neither machine needs an inbound port for the trial.
+
 The client sends a restricted Runpod API key in the authorization header.
 It signs each job with a separate 32-byte key using HMAC-SHA256. Only the
 payload and signature travel in the job. Keep both keys out of Git, Docker
@@ -60,3 +65,47 @@ would need a separate authenticated HTTP service.
 
 `make test-worker` runs Python formatting, lint, type checks, unit tests
 and a signature check between isolated Node and Python containers.
+
+## Rehearse without a GPU
+
+Run `make runpod-demo`. Docker disables networking and mounts two bundled
+sample prints. The fake worker checks that the edit request carries the exact
+bytes saved by the first job. It returns another sample print. The timings
+measure the rehearsal only. CI runs the same command without credentials.
+
+Each run has a private directory under `data/runpod/`, outside the public
+web directory and excluded from Git and Docker builds. The trial uses the
+same storage code as the app and leaves the app's media volume alone.
+Open `generate.png` and `edit.png` side by side. These are hard links to the
+saved originals. Each has a JSON report with its job ID and timings.
+
+## Deploy and measure
+
+1. Run `make setup-runpod` on the web host. It creates
+   `~/.config/unfinished/runpod.json` with mode `600` and a random
+   `workerKey`. Rerunning the command preserves the file.
+2. On the separate builder, build the private image with
+   `docker buildx build --platform linux/amd64 --tag "$IMAGE" --push worker`.
+   Set `IMAGE` to a private registry tag first. Record the resulting digest.
+3. Deploy that image on a dedicated [queue endpoint](https://docs.runpod.io/serverless/endpoints/endpoint-configurations).
+   Set zero active workers, one maximum worker, one job at a time, a 24 GB GPU
+   and a 60-second idle timeout. Set `UNFINISHED_WORKER_KEY` to the stored
+   `workerKey` through a Runpod secret. Use the image start command and
+   leave S3 output disabled. Keep ComfyUI on container loopback.
+4. Fill in `endpoint` with the endpoint ID and `apiKey` with the restricted
+   Runpod key in the local settings file. The runner reads the file on stdin.
+   Neither key belongs in a command line or an issue.
+5. For a paid trial, wait for the worker count to reach zero. Run
+   `make runpod-live TRIAL=cabin-01 CONFIRM=two-paid-jobs`. The client
+   submits the summer scene, saves the PNG and immediately asks for snow.
+   A trial name can run only once in the same results directory, including
+   after a failure. Use a new name only after checking the previous attempt.
+6. Compare the door, canoe and framing. Record the GPU, peak VRAM, worker
+   startup time and billed seconds from Runpod. Verify scale-down after the
+   edit. Check the [billing dashboard](https://docs.runpod.io/serverless/pricing)
+   for the actual charge. Disable the endpoint when finished.
+
+Each report includes `wallMs` through receipt of the result and `totalMs`
+through saving the PNG. The live reports also include Runpod's `delayMs`
+and `executionMs` when available. Queue delay alone cannot identify cold
+start time. Use the worker logs to confirm whether the edit reused the worker.

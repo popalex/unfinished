@@ -103,7 +103,7 @@ run-integration: run-database run-storage
 test-database run-database:
 	./scripts/with-test-stack.sh ./scripts/test-database.sh $(BROWSER)
 
-verify: check check-context check-worker test-worker test-e2e test-integration  ## Run all checks and browser tests
+verify: check check-context check-worker test-worker runpod-demo test-e2e test-integration  ## Run all checks and browser tests
 
 .PHONY: dev up-dev up build check-ports down status logs ps
 export COMPOSE_FILE := compose.yaml
@@ -179,3 +179,15 @@ run-worker-tests:
 
 run-worker-signature:
 	./scripts/check-worker-signature.sh $(TOOLS) $(WORKER_CHECKS)
+
+.PHONY: setup-runpod
+setup-runpod:  ## Create a worker key outside the checkout
+	./scripts/setup-runpod.sh
+
+.PHONY: runpod-demo runpod-live run-offline-trial
+runpod-demo: tools  ## Rehearse generation and editing offline with sample files
+runpod-demo run-offline-trial:
+	./scripts/runpod-trial.sh offline $(TOOLS)
+
+runpod-live: tools  ## Submit two paid jobs with explicit confirmation
+	./scripts/runpod-trial.sh live $(TOOLS)

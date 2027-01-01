@@ -44,3 +44,5 @@ jobs:
         run: make run-worker-tests
       - name: Verify the Node signature in Python
         run: make run-worker-signature
+      - name: Rehearse the Runpod trial offline
+        run: make run-offline-trial
