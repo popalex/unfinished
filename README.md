@@ -59,6 +59,23 @@ recreation with disposable data. The test saves a theme in Chromium, recreates
 the services and opens a fresh browser. It also revokes write permission,
 checks the error and restores permission to test **Retry**.
 
+## Private image storage
+
+Docker mounts the project's `media` volume at `/media` in the web container.
+Development and production share this volume. On first startup, Docker copies
+the three private directories from the image. They belong to the unprivileged
+`node` user. Compose sets `MEDIA_ROOT` at runtime.
+
+[MediaStore](src/media/store.ts) assigns each file a random ID. It writes
+into `tmp/`, closes the file and renames it into `originals/` or
+`thumbnails/` on the same volume. A failed transfer leaves no partial image
+in either collection. The server reads files by collection and ID. There
+is no upload or download endpoint for this volume yet. The four demo prints
+still come from `public/samples/`.
+
+`make down` keeps named volumes. Back up the media volume along with
+PostgreSQL and its credentials. Removing the volume deletes the local files.
+
 ## Try a follow-up
 
 In Chat, send "Make it night" and then "Add snow" before the first timer
