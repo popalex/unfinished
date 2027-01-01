@@ -24,3 +24,16 @@ the base image. Use a separate Linux amd64 builder with enough free space.
 Review the linked model terms before publishing an image. Keep the image
 and endpoint private. Anyone with endpoint access can submit a ComfyUI
 workflow. Use only the trial prompts and keep private photos off this worker.
+
+## Job limits
+
+The [client](../scripts/runpod/client.ts) submits each job once through
+[Runpod's queue API](https://docs.runpod.io/serverless/endpoints/send-requests).
+It caps requests and responses at 9 MB each. It allows five minutes of
+execution within a ten-minute job lifetime. Each HTTP call has a 15-second
+timeout. Polls start half a second apart and slow to one every five seconds.
+
+If submission times out, check the Runpod queue before starting another
+trial. The previous job might still be running. When the client knows the
+job ID it asks Runpod to cancel on interruption or polling failure.
+Check the job in the console if Runpod does not confirm cancellation.
