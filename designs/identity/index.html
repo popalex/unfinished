@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Four marks for Unfinished</title>
+    <link rel="stylesheet" href="marks.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="open" viewBox="0 0 32 32">
+          <path
+            fill="currentColor"
+            d="M2 3h7v14a6 6 0 0 0 12 0v-4h7v4a13 13 0 0 1-26 0Z"
+          />
+          <path class="chip" d="m22 1 7 1.5-1.5 7-7-1.5Z" />
+        </symbol>
+        <symbol id="overprint" viewBox="0 0 32 32">
+          <path d="M3 9h20v20H3z" fill="currentColor" />
+          <path d="M10 3h20v20H10z" class="chip" />
+          <path d="M10 9h13v14H10z" fill="var(--paper)" />
+        </symbol>
+        <symbol id="block" viewBox="0 0 32 32">
+          <path fill="currentColor" d="M3 2h26v28H3z" />
+          <path fill="var(--paper)" d="m6 22 7-6 3 2 7-10 4 14Z" />
+          <circle cx="10" cy="10" r="3" class="chip" />
+        </symbol>
+        <symbol id="ink" viewBox="0 0 32 32">
+          <path
+            fill="currentColor"
+            d="M6 3Q11 4 10 7Q5 21 9 23Q12 25 21 9Q24 4 26 7Q28 8 25 13Q20 24 24 23L31 19Q20 32 18 24L18 19Q9 32 4 25Q0 21 6 3Z"
+          />
+        </symbol>
+        <symbol id="moon" viewBox="0 0 24 24">
+          <path
+            d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          />
+        </symbol>
+        <symbol id="sun" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+            />
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+    <main>
+      <h1>Four marks for Unfinished</h1>
+      <p>Pick a mark to see it in the workspace header.</p>
+      <div class="options" role="group" aria-label="Logo options">
+        <button class="open" aria-pressed="true">
+          <small>01 / Loose piece</small
+          ><span
+            ><svg aria-hidden="true"><use href="#open" /></svg>Unfinished</span
+          >
+        </button>
+        <button class="overprint" aria-pressed="false">
+          <small>02 / Overprint</small
+          ><span
+            ><svg aria-hidden="true"><use href="#overprint" /></svg
+            >Unfinished</span
+          >
+        </button>
+        <button class="block" aria-pressed="false">
+          <small>03 / Woodcut</small
+          ><span
+            ><svg aria-hidden="true"><use href="#block" /></svg>Unfinished</span
+          >
+        </button>
+        <button class="ink" aria-pressed="false">
+          <small>04 / Signature</small
+          ><span
+            ><svg aria-hidden="true"><use href="#ink" /></svg>Unfinished</span
+          >
+        </button>
+      </div>
+      <section aria-label="Header previews">
+        <div class="strip" role="group" aria-label="Light mode">
+          <div class="logo"></div>
+          <div class="views"><b>Chat</b> Lightbox <span>Palette</span></div>
+          <svg aria-hidden="true"><use href="#moon" /></svg>
+        </div>
+        <div class="strip dark" role="group" aria-label="Dark mode">
+          <div class="logo"></div>
+          <div class="views"><b>Chat</b> Lightbox <span>Palette</span></div>
+          <svg aria-hidden="true"><use href="#sun" /></svg>
+        </div>
+      </section>
+    </main>
+    <script>
+      const options = document.querySelectorAll("button");
+      function choose(option) {
+        for (const button of options)
+          button.setAttribute("aria-pressed", String(button === option));
+        for (const logo of document.querySelectorAll(".logo")) {
+          logo.className = "logo " + option.className;
+          logo.replaceChildren(option.querySelector("span").cloneNode(true));
+        }
+      }
+      for (const option of options)
+        option.addEventListener("click", () => choose(option));
+      choose(options[0]);
+    </script>
+  </body>
+</html>
