@@ -33,7 +33,9 @@ jobs:
       - name: Build the Next.js production image
         run: make build-e2e
       - name: Test database migration and recovery
-        run: make run-integration
+        run: make run-database
+      - name: Test private media and readiness recovery
+        run: make run-storage
       - name: Test the offline gallery
         run: make run-gallery
       - name: Test the production app

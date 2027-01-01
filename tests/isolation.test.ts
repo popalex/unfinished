@@ -56,7 +56,7 @@ test("the app suite reuses both builds and cleans up after a failed test", () =>
   expect(result.stdout.trim().endsWith("compose down --volumes")).toBe(true);
 });
 
-test.each(["test-app", "test-database"])(
+test.each(["test-app", "test-database", "test-storage"])(
   "%s rejects direct invocation before calling Docker",
   (script) => {
     const result = spawnSync(
