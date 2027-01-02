@@ -10,7 +10,9 @@ all user files out of this experiment.
 [ComfyUI 0.34.0](https://github.com/Comfy-Org/ComfyUI/tree/v0.34.0) and the
 [Runpod handler 5.10.0](https://github.com/runpod-workers/worker-comfyui/tree/5.10.0).
 Both run in one Python 3.12 environment. The PyTorch 2.11.0 wheels supply
-CUDA 12.8 libraries. The GPU host supplies the NVIDIA driver. The image
+CUDA 13.0 libraries. Use a GPU host with a
+[compatible NVIDIA driver](https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html)
+from branch 580 or newer. The image
 contains no model weights, SSH server or ComfyUI Manager.
 
 Run `make check-worker` for Docker's static checks. Run `make build-imagegen`
@@ -23,8 +25,8 @@ When changing dependencies, edit [requirements.in](../worker/requirements.in)
 or the pinned ComfyUI source, run `make lock-imagegen` and review the
 [lockfile](../worker/requirements.lock). The resolver runs in Docker. The
 build rejects a lockfile whose input checksums have changed.
-ComfyUI warns that some optimized operations
-need CUDA 13. Check the target GPU and driver before changing CUDA versions.
+The build checks that PyTorch reports CUDA 13.0. The worker runs a small
+CUDA operation on the assigned GPU before reading the model cache.
 
 [The workflow](../worker/klein.py) uses the distilled
 [FLUX.2 Klein 4B graph](https://docs.comfy.org/tutorials/flux/flux-2-klein)

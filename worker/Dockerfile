@@ -51,7 +51,7 @@ RUN --network=none --mount=type=bind,source=smoke.py,target=/smoke.py \
     --mount=type=tmpfs,target=/comfyui/models \
     --mount=type=tmpfs,target=/comfyui/user --mount=type=tmpfs,target=/root/.cache \
     bash -n /unfinished/start.sh \
-    && python -c "import comfy_worker, handler, torch; assert torch.version.cuda == '12.8'" \
+    && python -c "import comfy_worker, handler, torch; assert torch.version.cuda == '13.0'" \
     && PYTHONPATH=/comfyui:/unfinished timeout 300 python /smoke.py --cpu
 
 CMD ["/bin/bash", "/unfinished/start.sh"]
