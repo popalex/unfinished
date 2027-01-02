@@ -6,8 +6,42 @@ if [[ ! ${UNFINISHED_WORKER_KEY:-} =~ ^[0-9a-f]{64}$ ]]; then
   exit 1
 fi
 
-# Keep the upstream debug API and SSH server off.
 unset SERVE_API_LOCALLY PUBLIC_KEY
+# Check the GPU before spending time on the model cache.
+env -u UNFINISHED_WORKER_KEY -u HF_TOKEN timeout -k 5 60 python -I -c \
+  'import torch; (torch.zeros(8, device="cuda") + 1).sum().item()'
 python -I /unfinished/prepare_models.py
 unset HF_TOKEN
-exec /start.sh
+export -n UNFINISHED_WORKER_KEY
+
+python /comfyui/main.py --listen 127.0.0.1 --disable-auto-launch \
+  --disable-metadata --verbose "${COMFY_LOG_LEVEL:-WARNING}" --log-stdout &
+renderer=$!
+handler=
+echo "$renderer" > /tmp/comfyui.pid
+trap 'kill "$renderer" ${handler:+"$handler"} 2>/dev/null || true' EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
+# The Runpod SDK starts polling as soon as the handler starts.
+for attempt in {1..60}; do
+  if ! kill -0 "$renderer" 2>/dev/null; then
+    echo 'ComfyUI exited during startup' >&2
+    exit 1
+  fi
+  if timeout 3 python -I -c '
+from http.client import HTTPConnection
+conn = HTTPConnection("127.0.0.1", 8188, timeout=1)
+conn.request("GET", "/system_stats")
+raise SystemExit(0 if conn.getresponse().status == 200 else 1)
+' 2>/dev/null; then
+    export UNFINISHED_WORKER_KEY
+    python /handler.py &
+    handler=$!
+    wait -n "$renderer" "$handler"
+    exit 0
+  fi
+  sleep 1
+done
+echo 'Timed out waiting for ComfyUI' >&2
+exit 1

@@ -31,7 +31,8 @@ and editing offline. The separate [Runpod trial](docs/runpod.md) covers
 worker authentication, deployment and the two paid jobs. On first startup
 the worker downloads about 12.5 GB of weights to a [persistent volume
 at `/models`](docs/runpod.md#persistent-models).
-On the builder, preview the image tag with `make imagegen-tags` and
+On the builder, run `make build-imagegen` for a local CPU smoke test.
+Preview the image tag with `make imagegen-tags` and
 [publish the worker](docs/runpod.md#publish-the-worker-image) with `make push-imagegen`.
 
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.

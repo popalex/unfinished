@@ -5,3 +5,6 @@
 !start.sh
 !klein.py
 !prepare_models.py
+!requirements.in
+!requirements.lock
+!smoke.py

@@ -6,11 +6,25 @@ all user files out of this experiment.
 
 ## Worker image
 
-[The worker Dockerfile](../worker/Dockerfile) pins the published
-[Runpod ComfyUI worker](https://github.com/runpod-workers/worker-comfyui/tree/5.10.0)
-by digest. The base image supplies the Python handler and ComfyUI.
-The build leaves the weights out of the image. Run `make check-worker`
-for Docker's static checks.
+[The worker Dockerfile](../worker/Dockerfile) verifies the source archives for
+[ComfyUI 0.34.0](https://github.com/Comfy-Org/ComfyUI/tree/v0.34.0) and the
+[Runpod handler 5.10.0](https://github.com/runpod-workers/worker-comfyui/tree/5.10.0).
+Both run in one Python 3.12 environment. The PyTorch 2.11.0 wheels supply
+CUDA 12.8 libraries. The GPU host supplies the NVIDIA driver. The image
+contains no model weights, SSH server or ComfyUI Manager.
+
+Run `make check-worker` for Docker's static checks. Run `make build-imagegen`
+on the builder for a local build tagged `unfinished-imagegen:local`. The
+build starts ComfyUI on the CPU without network access and checks the
+generation and edit graphs with temporary placeholder files. Only a live
+GPU trial can verify model loading, rendering and peak memory.
+
+When changing dependencies, edit [requirements.in](../worker/requirements.in)
+or the pinned ComfyUI source, run `make lock-imagegen` and review the
+[lockfile](../worker/requirements.lock). The resolver runs in Docker. The
+build rejects a lockfile whose input checksums have changed.
+ComfyUI warns that some optimized operations
+need CUDA 13. Check the target GPU and driver before changing CUDA versions.
 
 [The workflow](../worker/klein.py) uses the distilled
 [FLUX.2 Klein 4B graph](https://docs.comfy.org/tutorials/flux/flux-2-klein)
@@ -26,6 +40,10 @@ nodes, model names and batch sizes. Use only the trial prompts and keep
 private photos off this worker.
 
 One Serverless GPU container runs the Python handler and ComfyUI together.
+Startup allows 60 seconds for a CUDA operation before downloading any
+weights. After model setup, the worker waits for ComfyUI to answer on
+loopback before it starts polling the queue. The worker exits if either
+process stops.
 The handler gives each job a temporary input and output directory. It removes
 both when the handler returns or raises an exception. Keep these directories
 on ephemeral storage. A hard shutdown can skip cleanup.

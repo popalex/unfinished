@@ -159,6 +159,13 @@ down-tailscale:  ## Stop the proxy and keep its identity
 check-worker:  ## Check the remote worker Dockerfile without downloading models
 	docker buildx build --check worker
 
+.PHONY: lock-imagegen build-imagegen
+lock-imagegen:  ## Resolve the GPU worker dependencies in Docker
+	docker buildx build --platform linux/amd64 --target lock --no-cache-filter resolve --output type=local,dest=worker worker
+
+build-imagegen:  ## Build and smoke-test the GPU worker locally without publishing
+	docker buildx build --platform linux/amd64 --load -t unfinished-imagegen:local worker
+
 WORKER = docker run --rm --network none --pull never -v "$(CURDIR)/worker:/work:ro" $(WORKER_CHECKS)
 
 .PHONY: worker-tools test-worker run-worker-lint run-worker-types run-worker-tests run-worker-signature
