@@ -26,7 +26,15 @@ commands from the repository root. Docker supplies Node 26 and pnpm.
 Both modes share a Compose project. Run one at a time. Development watches
 `src/` and `public/`. Restart after changing dependencies or configuration.
 A client on the project's web network can open `http://web:3000`.
-The app displays sample prints. It has no GPU connection yet.
+The app displays sample prints. Run `make runpod-demo` to rehearse generation
+and editing offline. The separate [Runpod trial](docs/runpod.md) covers
+worker authentication, deployment and the two paid jobs. On first startup
+the worker downloads about 12.5 GB of weights to a [persistent volume
+at `/models`](docs/runpod.md#persistent-models).
+On the builder, run `make build-imagegen` for a local CPU smoke test.
+Preview the image tag with `make imagegen-tags` and
+[publish the worker](docs/runpod.md#publish-the-worker-image) with `make push-imagegen`.
+
 The [Ollama check](docs/chat-models.md#try-an-edit-request) runs independently.
 
 ## Health checks
@@ -215,6 +223,7 @@ GitHub runs two jobs in parallel on pull requests into `main` and after each mer
 
 - [checks](.github/workflows/ci.yml) builds the tools image, then checks
   formatting, lint, types, unit tests and Docker exclusions in separate steps.
+  It also checks the worker Dockerfile, Python code, signatures and offline trial.
 - [browser](.github/workflows/e2e.yml) builds the images once each, then runs
   database, storage, gallery and app tests in separate steps.
 

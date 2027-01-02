@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!guard.py
+!handler.py
+!start.sh
+!klein.py
+!prepare_models.py
+!requirements.in
+!requirements.lock
+!smoke.py

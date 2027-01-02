@@ -32,3 +32,17 @@ jobs:
         run: make run-test
       - name: Check Docker build exclusions
         run: make check-context
+      - name: Check the GPU worker Dockerfile
+        run: make check-worker
+      - name: Build Python checks
+        run: make worker-tools
+      - name: Lint the worker
+        run: make run-worker-lint
+      - name: Check worker types
+        run: make run-worker-types
+      - name: Test worker startup and authentication
+        run: make run-worker-tests
+      - name: Verify the Node signature in Python
+        run: make run-worker-signature
+      - name: Rehearse the Runpod trial offline
+        run: make run-offline-trial

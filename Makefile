@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := help
 
 TOOLS := imagegen-harness-tools:local
+WORKER_CHECKS := unfinished-worker-checks:local
 BROWSER := imagegen-harness-browser:local
 MASK_SETTINGS = $(foreach file,$(wildcard .env .env.database),-v /dev/null:/work/$(file):ro)
 RUN = docker run --rm --init --network none --user $(shell id -u):$(shell id -g) \
@@ -102,7 +103,7 @@ run-integration: run-database run-storage
 test-database run-database:
 	./scripts/with-test-stack.sh ./scripts/test-database.sh $(BROWSER)
 
-verify: check check-context test-e2e test-integration  ## Run all checks and browser tests
+verify: check check-context check-worker test-worker runpod-demo test-e2e test-integration  ## Run all checks and browser tests
 
 .PHONY: dev up-dev up build check-ports down status logs ps
 export COMPOSE_FILE := compose.yaml
@@ -153,3 +154,54 @@ setup-tailscale: check-ports  ## Start the private proxy and show its sign-in li
 
 down-tailscale:  ## Stop the proxy and keep its identity
 	docker compose --profile tailscale stop tailscale
+
+.PHONY: check-worker
+check-worker:  ## Check the remote worker Dockerfile without downloading models
+	docker buildx build --check worker
+
+.PHONY: lock-imagegen build-imagegen
+lock-imagegen:  ## Resolve the GPU worker dependencies in Docker
+	docker buildx build --platform linux/amd64 --target lock --no-cache-filter resolve --output type=local,dest=worker worker
+
+build-imagegen:  ## Build and smoke-test the GPU worker locally without publishing
+	docker buildx build --platform linux/amd64 --load -t unfinished-imagegen:local worker
+
+WORKER = docker run --rm --network none --pull never -v "$(CURDIR)/worker:/work:ro" $(WORKER_CHECKS)
+
+.PHONY: worker-tools test-worker run-worker-lint run-worker-types run-worker-tests run-worker-signature
+worker-tools:  ## Build CPU-only Python checks
+	docker build -t $(WORKER_CHECKS) -f worker/checks.Dockerfile worker
+
+test-worker: tools worker-tools  ## Test worker startup and authentication without a GPU
+	$(MAKE) run-worker-lint run-worker-types run-worker-tests run-worker-signature
+
+run-worker-lint:
+	$(WORKER) ruff format --check .
+	$(WORKER) ruff check .
+
+run-worker-types:
+	$(WORKER) mypy --strict .
+
+run-worker-tests:
+	$(WORKER) python -m unittest
+
+run-worker-signature:
+	./scripts/check-worker-signature.sh $(TOOLS) $(WORKER_CHECKS)
+
+.PHONY: setup-runpod
+setup-runpod:  ## Create a worker key outside the checkout
+	./scripts/setup-runpod.sh
+
+.PHONY: runpod-demo runpod-live run-offline-trial
+runpod-demo: tools  ## Rehearse generation and editing offline with sample files
+runpod-demo run-offline-trial:
+	./scripts/runpod-trial.sh offline $(TOOLS)
+
+runpod-live: tools  ## Submit two paid jobs with explicit confirmation
+	./scripts/runpod-trial.sh live $(TOOLS)
+
+.PHONY: imagegen-tags push-imagegen
+imagegen-tags:  ## Preview the worker image tag without building
+push-imagegen:  ## Build and publish the Runpod image to IMAGEGEN_IMAGE
+imagegen-tags push-imagegen:
+	@./scripts/push-imagegen.sh $@
