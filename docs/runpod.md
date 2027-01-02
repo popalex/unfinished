@@ -70,13 +70,14 @@ startup. The three models use 12.45 GB and the worker reserves another
 
 Before ComfyUI starts, [the startup script](../worker/prepare_models.py)
 copies each file from `/models/unfinished/` to the container disk. It
-checks the size and computes SHA-256 during the same read. Only a verified
+reads up to three cached files in parallel, checking the size and computing
+SHA-256 during the copy. Only a verified
 file gets its final name under `/comfyui/models/`. ComfyUI can then load
 weights from local storage. Each `Ready` line reports the source and duration.
 
 If a local copy survives a restart, the worker verifies it before reuse.
 If the volume lacks a valid copy and the local check fails, the worker
-downloads the pinned revision to the volume. A failed check on the new
+downloads the pinned revision to the volume, one model at a time. A failed check on the new
 download stops startup.
 
 Each download gets a unique filename under its checksum. This avoids

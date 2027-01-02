@@ -10,7 +10,8 @@ unset SERVE_API_LOCALLY PUBLIC_KEY
 # Check the GPU before spending time on the model cache.
 env -u UNFINISHED_WORKER_KEY -u HF_TOKEN timeout -k 5 60 python -I -c \
   'import torch; (torch.zeros(8, device="cuda") + 1).sum().item()'
-python -I /unfinished/prepare_models.py
+# A blocked volume read can keep a thread alive past Python's alarm.
+timeout -k 5 605 python -I /unfinished/prepare_models.py
 unset HF_TOKEN
 export -n UNFINISHED_WORKER_KEY
 

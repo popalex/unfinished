@@ -4,6 +4,7 @@ import os
 import secrets
 import shutil
 import signal
+import threading
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -121,6 +122,31 @@ class ModelStartupTests(unittest.TestCase):
         with patch.object(Path, "open", track):
             self.assertEqual(startup.main(), 0)
         self.assertEqual(reads, ["rb"])
+
+    def test_reads_independent_cached_models_concurrently(self) -> None:
+        models = []
+        for index in range(3):
+            data = self.data + bytes([index])
+            digest = hashlib.sha256(data).hexdigest()
+            cache = self.volume / "models" / "unfinished" / digest
+            cache.mkdir(parents=True)
+            (cache / "weights").write_bytes(data)
+            models.append(startup.Model(f"test/{index}", "unused", len(data), digest))
+
+        barrier = threading.Barrier(3, timeout=5)
+        copy = startup.verify_and_copy
+
+        def verify(path: Path, model: startup.Model, destination: Path) -> bool:
+            barrier.wait()
+            return copy(path, model, destination)
+
+        with patch.multiple(startup, MODELS=tuple(models), verify_and_copy=verify):
+            self.assertEqual(startup.main(), 0)
+        self.fetch.assert_not_called()
+        for index, model in enumerate(models):
+            self.assertEqual(
+                (self.comfy / model.path).read_bytes(), self.data + bytes([index])
+            )
 
     def test_only_initial_hugging_face_request_gets_the_token(self) -> None:
         token = secrets.token_hex(16)

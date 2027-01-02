@@ -6,6 +6,7 @@ import shutil
 import signal
 import sys
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from http.client import HTTPException, HTTPResponse
 from pathlib import Path
@@ -172,29 +173,41 @@ def download(model: Model, path: Path, destination: Path) -> None:
             raise
 
 
-def prepare(model: Model, root: Path, comfy: Path) -> None:
+def stage_cached(model: Model, root: Path) -> Path | None:
+    """Return the cache directory if the worker needs to download a model."""
     started = monotonic()
     cache = root / "unfinished" / model.sha256
     if cache.parent.is_symlink() or cache.is_symlink():
         raise SetupError("Unexpected link in the model cache")
     cache.mkdir(parents=True, exist_ok=True)
-    destination = comfy / model.path
+    destination = COMFY / model.path
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"Checking {model.path}", flush=True)
-    origin = "volume"
     for candidate in cache.iterdir():
         if verify_and_copy(candidate, model, destination):
-            break
-    else:
-        # Global volumes lack file locks and atomic rename. Each worker writes
-        # a unique file so a cold start cannot overwrite another worker's model.
-        source = cache / f"{uuid.uuid4().hex}-{destination.name}"
-        origin = "download"
-        download(model, source, destination)
+            elapsed = monotonic() - started
+            print(
+                f"Ready {model.path} source=volume elapsed={elapsed:.2f}s", flush=True
+            )
+            return None
+    return cache
 
-    elapsed = monotonic() - started
-    print(f"Ready {model.path} source={origin} elapsed={elapsed:.2f}s", flush=True)
+
+def stage_models(root: Path, pending: list[Model]) -> None:
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        checks = [(model, pool.submit(stage_cached, model, root)) for model in pending]
+    for model, result in checks:
+        cache = result.result()
+        if cache is None:
+            continue
+        # Serialize downloads and use unique names on volumes without file locks.
+        started = monotonic()
+        destination = COMFY / model.path
+        source = cache / f"{uuid.uuid4().hex}-{destination.name}"
+        download(model, source, destination)
+        elapsed = monotonic() - started
+        print(f"Ready {model.path} source=download elapsed={elapsed:.2f}s", flush=True)
 
 
 def main() -> int:
@@ -226,8 +239,7 @@ def main() -> int:
                 f"Container disk needs {needed:,} free bytes, found {free:,}. "
                 "Increase the worker container disk."
             )
-        for model in pending:
-            prepare(model, root, COMFY)
+        stage_models(root, pending)
         return 0
     except SetupError as error:
         print(f"Model setup failed. {error}", file=sys.stderr)
