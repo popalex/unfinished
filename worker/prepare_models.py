@@ -10,7 +10,6 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from http.client import HTTPException, HTTPResponse
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import monotonic
 from types import FrameType
 from typing import cast
@@ -103,6 +102,10 @@ def local_ready(path: Path, model: Model) -> bool:
         return hashlib.file_digest(file, "sha256").hexdigest() == model.sha256
 
 
+def staging_path(destination: Path) -> Path:
+    return destination.with_name(f".{destination.name}.unfinished-part")
+
+
 def verify_and_copy(path: Path, model: Model, destination: Path) -> bool:
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size != model.size:
@@ -113,18 +116,22 @@ def verify_and_copy(path: Path, model: Model, destination: Path) -> bool:
         return False
     digest = hashlib.sha256()
     copied = 0
-    with source, TemporaryDirectory(dir=destination.parent) as temp:
-        staged = Path(temp) / "weights"
-        with staged.open("xb") as file:
-            while chunk := source.read(CHUNK_SIZE):
-                copied += len(chunk)
-                if copied > model.size:
-                    return False
-                digest.update(chunk)
-                file.write(chunk)
-        if copied != model.size or digest.hexdigest() != model.sha256:
-            return False
-        staged.replace(destination)
+    staged = staging_path(destination)
+    with source:
+        file = staged.open("xb")
+        try:
+            with file:
+                while chunk := source.read(CHUNK_SIZE):
+                    copied += len(chunk)
+                    if copied > model.size:
+                        return False
+                    digest.update(chunk)
+                    file.write(chunk)
+            if copied != model.size or digest.hexdigest() != model.sha256:
+                return False
+            staged.replace(destination)
+        finally:
+            staged.unlink(missing_ok=True)
     return True
 
 
@@ -166,11 +173,15 @@ def download(model: Model, path: Path, destination: Path) -> None:
                     if percent >= progress + 10:
                         print(f"{model.path} {percent}%", flush=True)
                         progress = percent
-            if written != model.size or not verify_and_copy(path, model, destination):
+            if written != model.size:
                 raise SetupError("Model size or checksum mismatch")
         except Exception:
             path.unlink(missing_ok=True)
             raise
+    # A local disk error must not discard a complete volume download.
+    if not verify_and_copy(path, model, destination):
+        path.unlink(missing_ok=True)
+        raise SetupError("Model size or checksum mismatch")
 
 
 def stage_cached(model: Model, root: Path) -> Path | None:
@@ -197,8 +208,8 @@ def stage_cached(model: Model, root: Path) -> Path | None:
 def stage_models(root: Path, pending: list[Model]) -> None:
     with ThreadPoolExecutor(max_workers=3) as pool:
         checks = [(model, pool.submit(stage_cached, model, root)) for model in pending]
-    for model, result in checks:
-        cache = result.result()
+    checked = [(model, result.result()) for model, result in checks]
+    for model, cache in checked:
         if cache is None:
             continue
         # Serialize downloads and use unique names on volumes without file locks.
@@ -224,13 +235,20 @@ def main() -> int:
         pending = []
         for model in MODELS:
             started = monotonic()
-            if local_ready(COMFY / model.path, model):
+            local = COMFY / model.path
+            if COMFY.is_symlink() or local.parent.is_symlink():
+                raise SetupError("Unexpected link in the worker model directory")
+            staging_path(local).unlink(missing_ok=True)
+            if local_ready(local, model):
                 elapsed = monotonic() - started
                 print(
                     f"Ready {model.path} source=local elapsed={elapsed:.2f}s",
                     flush=True,
                 )
             else:
+                # Reclaim damaged worker copies before sizing their replacements.
+                if local.is_symlink() or local.is_file():
+                    local.unlink()
                 pending.append(model)
         needed = sum(model.size for model in pending) + DISK_RESERVE
         free = shutil.disk_usage(COMFY).free

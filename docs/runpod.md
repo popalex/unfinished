@@ -79,6 +79,9 @@ If a local copy survives a restart, the worker verifies it before reuse.
 If the volume lacks a valid copy and the local check fails, the worker
 downloads the pinned revision to the volume, one model at a time.
 A failed check on the new download stops startup.
+The worker removes incomplete local copies and damaged local weights
+before checking free space. If a local write fails after a download,
+the next worker can verify the completed volume file and retry the copy.
 
 Each download gets a unique filename under its checksum. This avoids
 overwriting a file another worker uses, even on [Global Volumes](https://docs.runpod.io/storage/globalvolume/overview)

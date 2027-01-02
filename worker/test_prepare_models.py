@@ -11,6 +11,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from http.client import HTTPMessage
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from typing import IO, Any
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -94,6 +95,65 @@ class ModelStartupTests(unittest.TestCase):
     def test_damaged_local_file_is_replaced_from_volume(self) -> None:
         self.assertEqual(startup.main(), 0)
         self.local.write_bytes(b"x" * len(self.data))
+        with patch.object(shutil, "disk_usage") as usage:
+
+            def disk_space(path: Path) -> object:
+                self.assertFalse(self.local.exists())
+                return SimpleNamespace(free=startup.DISK_RESERVE + self.model.size)
+
+            usage.side_effect = disk_space
+            self.assertEqual(startup.main(), 0)
+        self.assertEqual(self.local.read_bytes(), self.data)
+        self.fetch.assert_called_once()
+
+    def test_removes_only_worker_staging_file_before_disk_check(self) -> None:
+        self.local.parent.mkdir(parents=True)
+        partial = startup.staging_path(self.local)
+        partial.write_bytes(self.data)
+        other = self.local.parent / "other.part"
+        other.write_bytes(b"untouched")
+        with patch.object(shutil, "disk_usage") as usage:
+            usage.return_value.free = 0
+            self.assertEqual(startup.main(), 1)
+        self.assertIn("Container disk needs", self.errors.getvalue())
+        self.assertFalse(partial.exists())
+        self.assertEqual(other.read_bytes(), b"untouched")
+
+    def test_rejects_redirected_local_directory_before_cleanup(self) -> None:
+        self.comfy.mkdir(parents=True)
+        self.local.parent.symlink_to(self.volume)
+        protected = self.volume / self.local.name
+        protected.write_bytes(b"untouched")
+        self.assertEqual(startup.main(), 1)
+        self.assertEqual(protected.read_bytes(), b"untouched")
+        self.fetch.assert_not_called()
+
+    def test_all_cache_checks_must_succeed_before_downloads(self) -> None:
+        second = startup.Model("vae/test", "unused", 1, "b" * 64)
+        cache = self.volume / "models" / "unfinished" / second.sha256
+        cache.parent.mkdir(parents=True)
+        cache.symlink_to(self.volume)
+        with patch.object(startup, "MODELS", (self.model, second)):
+            self.assertEqual(startup.main(), 1)
+        self.assertIn("Unexpected link", self.errors.getvalue())
+        self.fetch.assert_not_called()
+
+    def test_replaces_local_link_without_touching_target(self) -> None:
+        self.assertEqual(startup.main(), 0)
+        self.local.unlink()
+        target = self.volume / "unrelated"
+        target.write_bytes(self.data)
+        self.local.symlink_to(target)
+        self.assertEqual(startup.main(), 0)
+        self.assertFalse(self.local.is_symlink())
+        self.assertEqual(target.read_bytes(), self.data)
+        self.fetch.assert_called_once()
+
+    def test_first_copy_failure_preserves_completed_download_for_retry(self) -> None:
+        with patch.object(Path, "replace", side_effect=OSError("disk error")):
+            self.assertEqual(startup.main(), 1)
+        self.assertEqual(next(self.cache.iterdir()).read_bytes(), self.data)
+        self.assertEqual(list(self.local.parent.iterdir()), [])
         self.assertEqual(startup.main(), 0)
         self.assertEqual(self.local.read_bytes(), self.data)
         self.fetch.assert_called_once()
