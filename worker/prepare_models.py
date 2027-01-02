@@ -1,13 +1,16 @@
-"""Populate a Runpod volume before ComfyUI scans its model directories."""
+"""Copy verified model weights from persistent storage to the worker disk."""
 
 import hashlib
 import os
+import shutil
 import signal
 import sys
 import uuid
 from dataclasses import dataclass
 from http.client import HTTPException, HTTPResponse
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import monotonic
 from types import FrameType
 from typing import cast
 from urllib.error import HTTPError
@@ -47,6 +50,8 @@ MODELS = (
 VOLUME = Path("/runpod-volume")
 ROOT = Path("/models")
 COMFY = Path("/comfyui/models")
+DISK_RESERVE = 1024**3
+CHUNK_SIZE = 4 * 1024 * 1024
 
 
 class SetupError(Exception):
@@ -90,15 +95,36 @@ def model_root() -> Path:
     return ROOT
 
 
-def verified(path: Path, model: Model) -> bool:
+def local_ready(path: Path, model: Model) -> bool:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size != model.size:
+        return False
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest() == model.sha256
+
+
+def verify_and_copy(path: Path, model: Model, destination: Path) -> bool:
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size != model.size:
             return False
-        with path.open("rb") as file:
-            return hashlib.file_digest(file, "sha256").hexdigest() == model.sha256
+        source = path.open("rb")
     except FileNotFoundError:
         # Another worker may have removed a failed download.
         return False
+    digest = hashlib.sha256()
+    copied = 0
+    with source, TemporaryDirectory(dir=destination.parent) as temp:
+        staged = Path(temp) / "weights"
+        with staged.open("xb") as file:
+            while chunk := source.read(CHUNK_SIZE):
+                copied += len(chunk)
+                if copied > model.size:
+                    return False
+                digest.update(chunk)
+                file.write(chunk)
+        if copied != model.size or digest.hexdigest() != model.sha256:
+            return False
+        staged.replace(destination)
+    return True
 
 
 def open_model(url: str) -> HTTPResponse:
@@ -120,7 +146,7 @@ def open_model(url: str) -> HTTPResponse:
         raise SetupError(f"Model download returned HTTP {error.code}") from None
 
 
-def download(model: Model, path: Path) -> None:
+def download(model: Model, path: Path, destination: Path) -> None:
     written = 0
     progress = 0
     print(f"Downloading {model.path} ({model.size:,} bytes)", flush=True)
@@ -130,7 +156,7 @@ def download(model: Model, path: Path) -> None:
         file = path.open("xb")
         try:
             with file:
-                while chunk := response.read(4 * 1024 * 1024):
+                while chunk := response.read(CHUNK_SIZE):
                     written += len(chunk)
                     if written > model.size:
                         raise SetupError("Model exceeds expected size")
@@ -139,7 +165,7 @@ def download(model: Model, path: Path) -> None:
                     if percent >= progress + 10:
                         print(f"{model.path} {percent}%", flush=True)
                         progress = percent
-            if written != model.size or not verified(path, model):
+            if written != model.size or not verify_and_copy(path, model, destination):
                 raise SetupError("Model size or checksum mismatch")
         except Exception:
             path.unlink(missing_ok=True)
@@ -147,6 +173,7 @@ def download(model: Model, path: Path) -> None:
 
 
 def prepare(model: Model, root: Path, comfy: Path) -> None:
+    started = monotonic()
     cache = root / "unfinished" / model.sha256
     if cache.parent.is_symlink() or cache.is_symlink():
         raise SetupError("Unexpected link in the model cache")
@@ -155,20 +182,19 @@ def prepare(model: Model, root: Path, comfy: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"Checking {model.path}", flush=True)
+    origin = "volume"
     for candidate in cache.iterdir():
-        if verified(candidate, model):
-            source = candidate
+        if verify_and_copy(candidate, model, destination):
             break
     else:
         # Global volumes lack file locks and atomic rename. Each worker writes
         # a unique file so a cold start cannot overwrite another worker's model.
         source = cache / f"{uuid.uuid4().hex}-{destination.name}"
-        download(model, source)
+        origin = "download"
+        download(model, source, destination)
 
-    if destination.is_symlink():
-        destination.unlink()
-    destination.symlink_to(source)
-    print(f"Ready {model.path}", flush=True)
+    elapsed = monotonic() - started
+    print(f"Ready {model.path} source={origin} elapsed={elapsed:.2f}s", flush=True)
 
 
 def main() -> int:
@@ -181,7 +207,26 @@ def main() -> int:
                 "HF_TOKEN and UNFINISHED_WORKER_KEY must use separate secrets"
             )
         root = model_root()
+        COMFY.mkdir(parents=True, exist_ok=True)
+        pending = []
         for model in MODELS:
+            started = monotonic()
+            if local_ready(COMFY / model.path, model):
+                elapsed = monotonic() - started
+                print(
+                    f"Ready {model.path} source=local elapsed={elapsed:.2f}s",
+                    flush=True,
+                )
+            else:
+                pending.append(model)
+        needed = sum(model.size for model in pending) + DISK_RESERVE
+        free = shutil.disk_usage(COMFY).free
+        if free < needed:
+            raise SetupError(
+                f"Container disk needs {needed:,} free bytes, found {free:,}. "
+                "Increase the worker container disk."
+            )
+        for model in pending:
             prepare(model, root, COMFY)
         return 0
     except SetupError as error:

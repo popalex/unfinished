@@ -2,6 +2,7 @@ import hashlib
 import io
 import os
 import secrets
+import shutil
 import signal
 import time
 import unittest
@@ -9,6 +10,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from http.client import HTTPMessage
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import IO, Any
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler
@@ -34,7 +36,7 @@ class ModelStartupTests(unittest.TestCase):
             len(self.data),
             hashlib.sha256(self.data).hexdigest(),
         )
-        self.link = self.comfy / self.model.path
+        self.local = self.comfy / self.model.path
         self.cache = self.root / "unfinished" / self.model.sha256
         self.enterContext(
             patch.multiple(
@@ -62,17 +64,63 @@ class ModelStartupTests(unittest.TestCase):
         self.assertFalse(request.has_header("Authorization"))
         self.assertEqual(self.fetch.call_args.kwargs["timeout"], 30)
         self.assertEqual(self.root.readlink(), self.volume / "models")
-        source = self.link.resolve(strict=True)
-        self.assertTrue(source.is_relative_to(self.volume))
-        self.assertEqual(self.link.read_bytes(), self.data)
+        (source,) = self.cache.iterdir()
+        self.assertTrue(source.resolve().is_relative_to(self.volume))
+        self.assertFalse(self.local.is_symlink())
+        self.assertFalse(self.local.samefile(source))
+        self.assertEqual(self.local.read_bytes(), self.data)
+        self.assertIn("source=download elapsed=", self.logs.getvalue())
 
         self.root.unlink()
-        self.link.unlink()
+        self.local.unlink()
         self.fetch.reset_mock()
         self.assertEqual(startup.main(), 0)
+        self.assertIn("source=volume elapsed=", self.logs.getvalue())
+        self.assertEqual(self.local.read_bytes(), self.data)
+        source.unlink()
         self.assertEqual(startup.main(), 0)
         self.fetch.assert_not_called()
-        self.assertEqual(self.link.resolve(strict=True), source)
+        self.assertIn("source=local elapsed=", self.logs.getvalue())
+        self.assertEqual(self.local.read_bytes(), self.data)
+
+    def test_low_disk_stops_before_download(self) -> None:
+        with patch.object(shutil, "disk_usage") as usage:
+            usage.return_value.free = startup.DISK_RESERVE + self.model.size - 1
+            self.assertEqual(startup.main(), 1)
+        self.assertIn("Container disk needs", self.errors.getvalue())
+        self.fetch.assert_not_called()
+
+    def test_damaged_local_file_is_replaced_from_volume(self) -> None:
+        self.assertEqual(startup.main(), 0)
+        self.local.write_bytes(b"x" * len(self.data))
+        self.assertEqual(startup.main(), 0)
+        self.assertEqual(self.local.read_bytes(), self.data)
+        self.fetch.assert_called_once()
+
+    def test_failed_copy_keeps_cache_and_hides_partial_local_file(self) -> None:
+        self.assertEqual(startup.main(), 0)
+        self.local.unlink()
+        with patch.object(Path, "replace", side_effect=OSError("disk error")):
+            self.assertEqual(startup.main(), 1)
+        self.assertEqual(list(self.local.parent.iterdir()), [])
+        self.assertEqual(startup.main(), 0)
+        self.fetch.assert_called_once()
+
+    def test_cache_hit_reads_remote_weights_once(self) -> None:
+        self.assertEqual(startup.main(), 0)
+        self.local.unlink()
+        (source,) = self.cache.iterdir()
+        reads = []
+        original = Path.open
+
+        def track(path: Path, mode: str) -> IO[Any]:
+            if path == source:
+                reads.append(mode)
+            return original(path, mode)
+
+        with patch.object(Path, "open", track):
+            self.assertEqual(startup.main(), 0)
+        self.assertEqual(reads, ["rb"])
 
     def test_only_initial_hugging_face_request_gets_the_token(self) -> None:
         token = secrets.token_hex(16)
@@ -144,8 +192,9 @@ class ModelStartupTests(unittest.TestCase):
         self.mounts.return_value = f"2 1 0:1 / {self.root} rw - volume"
         self.assertEqual(startup.main(), 0)
         self.assertFalse(self.root.is_symlink())
-        self.assertTrue(self.link.resolve(strict=True).is_relative_to(self.root))
-        self.assertEqual(self.link.read_bytes(), self.data)
+        self.assertFalse(self.local.is_symlink())
+        self.assertEqual(next(self.cache.iterdir()).read_bytes(), self.data)
+        self.assertEqual(self.local.read_bytes(), self.data)
 
     def test_no_download_to_container_disk(self) -> None:
         self.root.mkdir()
@@ -183,13 +232,14 @@ class ModelStartupTests(unittest.TestCase):
         self,
     ) -> None:
         self.assertEqual(startup.main(), 0)
-        damaged = self.link.resolve(strict=True)
+        self.local.unlink()
+        (damaged,) = self.cache.iterdir()
         damaged.write_bytes(b"x" * len(self.data))
         (self.cache / "partial").write_bytes(self.data[:2])
         self.fetch.return_value = Download(self.data)
         self.assertEqual(startup.main(), 0)
         self.assertEqual(self.fetch.call_count, 2)
-        self.assertEqual(self.link.read_bytes(), self.data)
+        self.assertEqual(self.local.read_bytes(), self.data)
         self.assertEqual(damaged.read_bytes(), b"x" * len(self.data))
 
     def test_rejects_short_oversized_and_wrong_digest(self) -> None:
@@ -198,7 +248,7 @@ class ModelStartupTests(unittest.TestCase):
                 self.fetch.return_value = Download(payload)
                 self.assertEqual(startup.main(), 1)
                 self.assertEqual(list(self.cache.iterdir()), [])
-                self.assertFalse(self.link.is_symlink())
+                self.assertFalse(self.local.exists())
 
     def test_interruption_removes_partial_file_and_hides_signed_url(self) -> None:
         self.fetch.reset_mock(return_value=True)
@@ -211,7 +261,7 @@ class ModelStartupTests(unittest.TestCase):
         self.assertNotIn("private-url", self.errors.getvalue())
         self.assertIn("TimeoutError", self.errors.getvalue())
         self.assertEqual(list(self.cache.iterdir()), [])
-        self.assertFalse(self.link.is_symlink())
+        self.assertFalse(self.local.exists())
 
     def test_deadline_interrupts_a_blocked_download(self) -> None:
         class SlowDownload(Download):
@@ -230,4 +280,4 @@ class ModelStartupTests(unittest.TestCase):
         self.assertIn("exceeded ten minutes", self.errors.getvalue())
         self.assertEqual(signal.alarm(0), 0)
         self.assertEqual(list(self.cache.iterdir()), [])
-        self.assertFalse(self.link.is_symlink())
+        self.assertFalse(self.local.exists())

@@ -64,12 +64,20 @@ download hosts. The worker handles setup on every start.
   storage settings in Runpod to confirm that the volume survives scale-down.
   The mount table alone cannot guarantee retention.
 
+Give the worker a 20 GB container disk with at least 13.53 GB free at
+startup. The three models use 12.45 GB and the worker reserves another
+1 GiB for temporary files. This space is separate from the persistent volume.
+
 Before ComfyUI starts, [the startup script](../worker/prepare_models.py)
-checks the three files under `/models/unfinished/`. It downloads missing or
-damaged weights from pinned revisions and logs progress for each file.
-It checks the size and SHA-256 of each file on disk before linking it
-under `/comfyui/models/`. A failed check on a new download stops startup.
-Later starts read the cached files to verify them again.
+copies each file from `/models/unfinished/` to the container disk. It
+checks the size and computes SHA-256 during the same read. Only a verified
+file gets its final name under `/comfyui/models/`. ComfyUI can then load
+weights from local storage. Each `Ready` line reports the source and duration.
+
+If a local copy survives a restart, the worker verifies it before reuse.
+If the volume lacks a valid copy and the local check fails, the worker
+downloads the pinned revision to the volume. A failed check on the new
+download stops startup.
 
 Each download gets a unique filename under its checksum. This avoids
 overwriting a file another worker uses, even on [Global Volumes](https://docs.runpod.io/storage/globalvolume/overview)
