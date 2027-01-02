@@ -62,6 +62,11 @@ class StartupTests(unittest.TestCase):
             capture_output=True,
             timeout=6,
         )
+        if mode == "delayed":
+            output = result.stdout.decode()
+            self.assertRegex(output, r"Startup GPU check elapsed=\d+s")
+            self.assertRegex(output, r"Startup model setup elapsed=\d+s")
+            self.assertRegex(output, r"Startup ComfyUI elapsed=\d+s total=\d+s")
         return result.returncode, log.read_text().splitlines()
 
     def test_bad_gpu_stops_before_download(self) -> None:

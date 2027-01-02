@@ -2,6 +2,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 from typing import Any
 
 from guard import Guard
@@ -29,7 +30,12 @@ def protect(guard: Guard, render: Handler, root: Path) -> Handler:
                 request = workflow(data, Path(source), Path(target))
             except ValueError:
                 return {"error": "Invalid trial request"}
-            return render({"id": job["id"], "input": request})
+            started = monotonic()
+            try:
+                return render({"id": job["id"], "input": request})
+            finally:
+                elapsed = monotonic() - started
+                print(f"Render {data['operation']} elapsed={elapsed:.2f}s", flush=True)
 
     return handle
 

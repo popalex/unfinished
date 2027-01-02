@@ -71,14 +71,14 @@ startup. The three models use 12.45 GB and the worker reserves another
 Before ComfyUI starts, [the startup script](../worker/prepare_models.py)
 copies each file from `/models/unfinished/` to the container disk. It
 reads up to three cached files in parallel, checking the size and computing
-SHA-256 during the copy. Only a verified
-file gets its final name under `/comfyui/models/`. ComfyUI can then load
+SHA-256 during the copy. Only a verified file gets its final name under
+`/comfyui/models/`. ComfyUI can then load
 weights from local storage. Each `Ready` line reports the source and duration.
 
 If a local copy survives a restart, the worker verifies it before reuse.
 If the volume lacks a valid copy and the local check fails, the worker
-downloads the pinned revision to the volume, one model at a time. A failed check on the new
-download stops startup.
+downloads the pinned revision to the volume, one model at a time.
+A failed check on the new download stops startup.
 
 Each download gets a unique filename under its checksum. This avoids
 overwriting a file another worker uses, even on [Global Volumes](https://docs.runpod.io/storage/globalvolume/overview)
@@ -213,7 +213,8 @@ publishes images.
 4. Fill in `endpoint` with the endpoint ID and `apiKey` with the restricted
    Runpod key in the local settings file. The runner reads the file on stdin.
    Neither key belongs in a command line or an issue.
-5. For a paid trial, wait for the worker count to reach zero. Run
+5. For a paid trial from idle, wait for zero running workers and an empty queue.
+   A scaled-down worker can still appear as Idle. Run
    `make runpod-live TRIAL=cabin-01 CONFIRM=two-paid-jobs`. The client
    submits the summer scene, saves the PNG and immediately asks for snow.
    A trial name can run only once in the same results directory, including
@@ -227,3 +228,21 @@ Each report includes `wallMs` through receipt of the result and `totalMs`
 through saving the PNG. The live reports also include Runpod's `delayMs`
 and `executionMs` when available. Queue delay alone cannot identify cold
 start time. Use the worker logs to confirm whether the edit reused the worker.
+
+## Measure startup
+
+Compare runs with the same GPU type and a populated persistent volume.
+Set `COMFY_LOG_LEVEL=INFO` on the template for model loading messages and
+ComfyUI's prompt execution time. The default is `WARNING`.
+
+- Check the three `Startup` lines for the GPU check, model setup and ComfyUI
+  launch. The total ends when the local ComfyUI API responds, before the
+  Runpod SDK connects. The per-file `Ready` times overlap.
+- Compare `delayMs` with that total. The wait before pickup can also include
+  scheduling, container launch and SDK startup.
+- The `Render` line times the worker's ComfyUI request through image retrieval
+  and encoding. The first request can include loading weights into GPU memory.
+  Compare it with the next request on the same worker. An edit also encodes
+  a reference image, so it does not measure warm generation alone.
+- Check `totalMs` for the wait through saving the result. Moving work into
+  startup can reduce execution time without reducing that wait.

@@ -6,6 +6,7 @@ import json
 import secrets
 import time
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -89,6 +90,12 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(graph["10"]["inputs"]["negative"], ["17", 0])
         for index in ("16", "17"):
             self.assertEqual(graph[index]["inputs"]["latent"], ["15", 0])
+
+    def test_render_timing_omits_job_content(self) -> None:
+        handle = protect(self.guard, lambda job: {}, self.root)
+        with redirect_stdout(io.StringIO()) as output:
+            handle({"id": "trial", "input": self.signed()})
+        self.assertRegex(output.getvalue(), r"^Render generate elapsed=\d+\.\d{2}s\n$")
 
     def test_signed_overrides_and_invalid_images_never_render(self) -> None:
         handle = protect(
